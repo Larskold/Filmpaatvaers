@@ -67,6 +67,8 @@ for forsoeg in 1 2 3 4 5; do
   [ "$forsoeg" = 5 ] || sleep "${VENT:-10}"
 done
 touch "$tmp/online.html"
+[ "$kode_http" != 404 ] ||
+  fejl "Filen er lagt op, men $SITE_URL svarer 404. FTP-kontoens mappe er ikke den mappe, som adressen viser. Ret mappen på webhotellet."
 # Webhotellets robotbeskyttelse kan svare i stedet for siden. Den omgår vi ikke.
 if [ "$kode_http" != 200 ] || grep -q '<title>One moment, please' "$tmp/online.html"; then
   echo "::warning::Filen er lagt op, men $SITE_URL kunne ikke kontrolleres (svar: $kode_http). Åbn siden i en browser for at tjekke den."
