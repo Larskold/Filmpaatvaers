@@ -1,0 +1,33 @@
+name: Udgiv til filmpaatvaers.grasberger.dk
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - .github/udgiv.sh
+      - .github/workflows/udgiv.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: udgiv
+
+jobs:
+  udgiv:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Læg filen på webhotellet
+        run: bash .github/udgiv.sh
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          SITE_URL: https://filmpaatvaers.grasberger.dk/
