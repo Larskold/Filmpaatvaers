@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Film på tværs</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--top:#0f4c4a;--topink:#fff;--bg:light-dark(#fff,#0a2b2b);--soft:light-dark(#e3f0ee,#134040);
+--ink:light-dark(#102b2a,#eaf5f3);--dim:light-dark(#4a6462,#a5c2bf);--line:light-dark(#b9d0cd,#2c5c5a);
+--have:#ffd23f;--haveink:#2b2200;--pink:light-dark(#f9c6d3,#74384a);--pinkink:light-dark(#4d1023,#ffe3ea);--act:light-dark(#0f4c4a,#8fdcd4);--actink:light-dark(#fff,#062322)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Familjen Grotesk",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--top);color:var(--topink)}
+.wrap{max-width:900px;margin:auto;padding-inline:16px}
+header .wrap{padding-block:20px 0}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0 0 14px;letter-spacing:-.02em}
+h2{font-size:26px;line-height:1.15;margin:32px 0 8px}
+h3{font-size:20px;line-height:1.2;margin:0}
+p{margin:0 0 12px;max-width:65ch}
+nav{display:flex;gap:4px}
+nav a{color:var(--topink);text-decoration:none;font-weight:600;padding:12px 14px;border-radius:10px 10px 0 0}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+main{padding-block:20px 48px}
+[hidden]{display:none!important}
+input,select,button{font:inherit;min-height:46px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 14px}
+#q{width:100%;font-size:22px;min-height:60px;border-color:var(--act)}
+button{cursor:pointer;font-weight:600}
+button.main{background:var(--act);color:var(--actink);border-color:var(--act)}
+:focus-visible{outline:3px solid var(--have);outline-offset:2px;box-shadow:0 0 0 2px #102b2a}
+a{color:inherit;text-underline-offset:3px}
+.dim{color:var(--dim)}.small{font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.row label{display:grid;gap:4px;font-size:15px;font-weight:600}
+.film{display:grid;grid-template-columns:104px 1fr;gap:16px;padding:18px 0;border-bottom:1px solid var(--line)}
+.poster{width:104px;aspect-ratio:2/3;background:var(--soft);border-radius:6px;object-fit:cover;display:block}
+.verdict{display:inline-block;margin:8px 0;padding:6px 12px;border-radius:6px;font-weight:700;background:var(--soft)}
+.verdict.have{background:var(--have);color:var(--haveink);font-size:20px}
+.verdict.other{background:var(--pink);color:var(--pinkink)}
+.film p{margin:0 0 6px}
+.film .plot{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.acts button{font-size:15px;padding:6px 12px;min-height:44px}
+.note{background:var(--soft);padding:14px 16px;border-radius:10px;margin:14px 0}
+.note p:last-child{margin:0}
+.svc{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,265px),1fr));gap:8px;margin:14px 0}
+.svc label{display:flex;gap:10px;align-items:center;border:2px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;font-weight:600;line-height:1.2}
+.svc label:has(:checked){background:var(--have);color:var(--haveink);border-color:var(--have)}
+.svc input{min-height:0;width:20px;height:20px;accent-color:#0f4c4a;flex:none}
+.svc img{width:36px;height:36px;border-radius:8px;flex:none}
+.svc small{display:block;font-weight:400}
+.sub{display:grid;grid-template-columns:1fr 128px;gap:4px 14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.sub input{width:80px;text-align:right}
+.sub .bar{grid-column:1/-1;height:10px;background:var(--soft);border-radius:5px;overflow:hidden}
+.sub .bar i{display:block;height:100%;background:var(--act)}
+textarea{width:100%;min-height:90px;font:14px monospace;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:10px}
+footer{background:var(--soft);padding-block:20px;font-size:15px}
+@media(max-width:480px){nav a{padding:12px 9px;font-size:16px}.film{grid-template-columns:76px 1fr;gap:12px}.poster{width:76px}.verdict.have{font-size:18px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Film på tværs</h1>
+<nav aria-label="Sider"><a href="#soeg">Søg</a><a href="#vilse">Vil se</a><a href="#iaften">I aften</a><a href="#tjenester">Tjenester</a></nav></div></header>
+<main class="wrap">
+<noscript><p class="note">Appen kan ikke køre i denne forhåndsvisning. Åbn den i en rigtig browser, for eksempel Safari eller Chrome.</p></noscript>
+<div id="err" class="note" role="alert" hidden></div>
+
+<section id="v-start" hidden>
+<h2>Forbind til filmdatabasen</h2>
+<p>Film og streamingdata kommer fra TMDB. Det kræver en gratis, personlig nøgle, som du kun skal indsætte én gang.</p>
+<ol><li>Opret en konto på <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a>.</li>
+<li>Åbn <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">API under dine kontoindstillinger</a>, og ansøg om en nøgle til privat brug.</li>
+<li>Kopiér nøglen, og indsæt den her.</li></ol>
+<form id="keyform" class="row"><label style="flex:1 1 260px">TMDB-nøgle<input id="key" type="password" autocomplete="off" required></label><button class="main">Gem nøgle</button></form>
+<p class="dim small" style="margin-top:12px">Nøglen gemmes kun i denne browser og sendes kun til TMDB.</p>
+</section>
+
+<section id="v-soeg" hidden>
+<label for="q" style="font-weight:600">Hvilken film vil du se?</label>
+<input id="q" type="search" autocomplete="off" placeholder="Skriv en titel">
+<div id="nosvc" class="note" hidden><p>Du har ikke valgt dine tjenester endnu. <a href="#tjenester">Vælg dem her</a>, så kan du se, hvad du allerede betaler for.</p></div>
+<div id="res" aria-live="polite"></div>
+</section>
+
+<section id="v-vilse" hidden>
+<h2>Vil se</h2><div id="list"></div>
+<details style="margin-top:28px"><summary id="seenhead">Set</summary><div id="seen"></div></details>
+</section>
+
+<section id="v-iaften" hidden>
+<h2>Hvad skal vi se i aften?</h2>
+<p>Tre forslag, som du kan se nu på dine egne tjenester. Film, du har markeret som set, kommer ikke med.</p>
+<form id="tonight" class="row">
+<label>Fra<select id="t-src"><option value="all">Alle film</option><option value="list">Min Vil se-liste</option></select></label>
+<label>Genre<select id="t-genre"><option value="">Alle</option></select></label>
+<label>Længde<select id="t-len"><option value="">Lige meget</option><option value="90">Højst 1½ time</option><option value="120">Højst 2 timer</option></select></label>
+<label>Bedømmelse<select id="t-min"><option value="0">Alle</option><option value="6.5" selected>Mindst 6,5</option><option value="7.5">Mindst 7,5</option></select></label>
+<button class="main">Find tre film</button></form>
+<div id="tres" aria-live="polite"></div>
+</section>
+
+<section id="v-tjenester" hidden>
+<h2>Mine tjenester</h2>
+<p>Markér dem, du har adgang til. Husk de gratis.</p>
+<input id="sfilter" type="search" placeholder="Find en tjeneste" aria-label="Find en tjeneste">
+<div id="svc" class="svc"></div><button id="more" hidden>Vis alle tjenester</button>
+<h2>Er abonnementerne det værd?</h2>
+<div id="worth"></div>
+<h2>Flyt til en anden enhed</h2>
+<p>Lister og valg gemmes i denne browser. Kopiér teksten, og indsæt den i appen på den anden enhed. Nøglen er ikke med.</p>
+<textarea id="backup" aria-label="Sikkerhedskopi"></textarea>
+<div class="acts"><button id="export">Hent min kopi</button><button id="import">Indlæs teksten</button><button id="forget">Skift TMDB-nøgle</button></div>
+<p id="bmsg" role="status" class="small"></p>
+</section>
+</main>
+<footer><div class="wrap"><p>Oplysninger om, hvor film kan ses, kommer fra <a href="https://www.justwatch.com/dk" target="_blank" rel="noopener">JustWatch</a> via <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a> og gælder Danmark. Der kan være fejl og forsinkelser.</p><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p></div></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i), API='https://api.themoviedb.org/3', IMG='https://image.tmdb.org/t/p/';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const safeUrl=u=>/^https:\/\//.test(u||'')?u:'';
+// Basispriser pr. måned uden reklamer, fra Forbrugerrådet Tænks oversigt (hentet dec. 2026). Kan rettes i appen.
+const PRICES={'netflix':149,'hbo max':129,'viaplay':99,'disney plus':99,'disney+':99,'amazon prime video':98,'skyshowtime':109,'tv 2 play':99,'tv2 play':99,'tv 2':99,'mubi':99,'apple tv plus':79,'apple tv+':79,'nordisk film+':69,'nordisk film plus':69};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{fail('Browseren kan ikke gemme data. Er du i privat vindue?')}};
+let key=load('fpt-key',''), S={mine:[],list:{},seen:{},price:{},...load('fpt',{})}, svcs=null, showAll=false;
+const keep=()=>save('fpt',S);
+const fail=m=>{$('err').textContent=m||'';$('err').hidden=!m};
+
+// "Netflix" og "Netflix Standard with Ads" er samme tjeneste for brugeren
+const norm=n=>n.replace(/\s*(standard|basic)?\s*with ads$/i,'').trim();
+
+let running=0;const queue=[];
+const slot=()=>new Promise(r=>{queue.push(r);pump()});
+const pump=()=>{while(running<8&&queue.length){running++;queue.shift()()}};
+async function api(path,params={},retry=2){
+  const u=new URL(API+path);u.searchParams.set('language','da-DK');
+  for(const k in params)u.searchParams.set(k,params[k]);
+  const o={headers:{accept:'application/json'}};
+  if(key.length>60)o.headers.Authorization='Bearer '+key;else u.searchParams.set('api_key',key);
+  await slot();let r;
+  try{r=await fetch(u,o)}catch{throw Error('Browseren kunne ikke få forbindelse til TMDB. Er appen åbnet inde i en anden app, så åbn den i Safari eller Chrome i stedet. Ellers tjek netværk og reklameblokering.')}finally{running--;pump()}
+  if(r.status===429&&retry){await new Promise(f=>setTimeout(f,1500));return api(path,params,retry-1)}
+  if(r.status===401)throw Error('TMDB afviste nøglen. Skift den under Tjenester.');
+  if(!r.ok)throw Error('TMDB svarede med fejl '+r.status+'. Prøv igen om lidt.');
+  return r.json();
+}
+const cache=new Map();
+function film(id){
+  if(!cache.has(id)){const p=api('/movie/'+id,{append_to_response:'watch/providers'}).then(slim);p.catch(()=>cache.delete(id));cache.set(id,p)}
+  return cache.get(id);
+}
+function slim(m){
+  const dk=m['watch/providers']?.results?.DK||{};
+  const names=(...t)=>[...new Set(t.flatMap(k=>dk[k]||[]).map(p=>norm(p.provider_name)))];
+  return{id:m.id,title:m.title,orig:m.original_title,year:(m.release_date||'').slice(0,4),poster:m.poster_path,run:m.runtime||0,vote:m.vote_count?m.vote_average:0,plot:m.overview,genres:(m.genres||[]).map(g=>g.id),
+    flat:names('flatrate','free','ads'),rent:names('rent','buy'),link:safeUrl(dk.link)};
+}
+const mineOf=f=>f.flat.filter(n=>S.mine.includes(n));
+const og=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' og '+a.at(-1);
+const poster=f=>f.poster?`<img class="poster" loading="lazy" alt="" src="${IMG}w342${esc(f.poster)}">`:'<div class="poster"></div>';
+function card(f,extra=''){
+  const m=mineOf(f),o=f.flat.filter(n=>!m.includes(n));
+  const v=m.length?`<div class="verdict have">Se den på ${esc(og(m))}</div>`:o.length?`<div class="verdict other">Du mangler ${esc(o.length>1?o.slice(0,-1).join(', ')+' eller '+o.at(-1):o[0])}</div>`:f.rent.length?'<div class="verdict">Kan kun lejes eller købes</div>':'<div class="verdict">Ingen kendt streaming i Danmark</div>';
+  const facts=[f.year,f.run?Math.floor(f.run/60)+' t '+f.run%60+' min':'',f.vote?f.vote.toFixed(1).replace('.',',')+' af 10':''].filter(Boolean).join(', ');
+  return `<article class="film" data-id="${+f.id}">${poster(f)}<div><h3>${esc(f.title)}</h3>
+  <p class="dim small">${esc(facts)}${f.orig&&f.orig!==f.title?'<br>'+esc(f.orig):''}</p>${v}${extra}
+  ${m.length&&o.length?`<p class="small">Findes også på ${esc(og(o))}.</p>`:''}${f.rent.length?`<p class="small">Leje eller køb: ${esc(og(f.rent))}.</p>`:''}
+  ${f.plot?`<p class="plot small dim">${esc(f.plot)}</p>`:''}
+  <div class="acts">${acts(f.id)}${f.link?`<a class="small" style="align-self:center;padding:10px 4px" target="_blank" rel="noopener" href="${esc(f.link)}">Links til tjenesterne</a>`:''}</div></div></article>`;
+}
+const acts=id=>S.seen[id]?`<button data-act="unsee">Fjern fra Set</button>`:`<button data-act="${S.list[id]?'drop':'add'}">${S.list[id]?'Fjern fra Vil se':'Føj til Vil se'}</button><button data-act="see">Markér som set</button>`;
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-act]');if(!b)return;
+  const a=b.closest('.film'),id=+a.dataset.id,act=b.dataset.act;
+  try{
+    const f=act==='add'||act==='see'?await film(id):null;
+    if(act==='add')S.list[id]={t:f.title,flat:f.flat,at:Date.now()};
+    if(act==='drop')delete S.list[id];
+    if(act==='see'){delete S.list[id];S.seen[id]={t:f.title,at:Date.now()}}
+    if(act==='unsee')delete S.seen[id];
+    keep();
+    if(location.hash==='#vilse')drawList();else{const link=a.querySelector('.acts a');a.querySelector('.acts').innerHTML=acts(id);if(link)a.querySelector('.acts').append(link)}
+  }catch(x){fail(x.message)}
+});
+
+// Søg
+let seq=0,timer;
+$('q').addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(search,350)});
+async function search(){
+  const q=$('q').value.trim(),n=++seq;fail();
+  if(q.length<2){$('res').innerHTML='';return}
+  try{
+    const d=await api('/search/movie',{query:q,region:'DK',include_adult:false});
+    if(n!==seq)return;
+    if(!d.results.length){$('res').innerHTML='<p class="note">Ingen film med den titel. Prøv den originale titel eller færre ord.</p>';return}
+    let shown=0;$('res').innerHTML='<div></div><button style="margin-top:16px">Vis flere</button>';
+    const [box,btn]=$('res').children;
+    const more=async()=>{btn.disabled=true;
+      try{const fs=await Promise.all(d.results.slice(shown,shown+8).map(r=>film(r.id)));if(n!==seq)return;
+        shown+=8;box.insertAdjacentHTML('beforeend',fs.map(f=>card(f)).join(''));btn.hidden=shown>=d.results.length}
+      catch(x){if(n===seq)fail(x.message)}btn.disabled=false};
+    btn.onclick=more;await more();
+  }catch(x){if(n===seq)fail(x.message)}
+}
+
+// Vil se
+async function getList(){
+  const ids=Object.keys(S.list),r=await Promise.allSettled(ids.map(i=>film(+i)));
+  const bad=r.find(x=>x.status==='rejected');if(bad)fail('Nogle film kunne ikke hentes. '+bad.reason.message);
+  return r.filter(x=>x.status==='fulfilled').map(x=>x.value);
+}
+const fresh=id=>{const x=S.list[id]?.news;return x&&Date.now()-x.at<7*864e5?x.t:''};
+async function drawList(){
+  const n=Object.keys(S.list).length,s=Object.entries(S.seen);
+  $('seenhead').textContent=`Set (${s.length})`;
+  $('seen').innerHTML=s.sort((a,b)=>b[1].at-a[1].at).map(([id,x])=>`<div class="film" style="grid-template-columns:1fr auto;align-items:center" data-id="${+id}"><h3>${esc(x.t)}</h3><button data-act="unsee">Fjern fra Set</button></div>`).join('')||'<p class="dim">Film, du markerer som set, havner her.</p>';
+  if(!n){$('list').innerHTML='<p class="note">Listen er tom. <a href="#soeg">Søg efter en film</a>, og føj den til. Så holder appen øje med, om den dukker op på en af dine tjenester.</p>';return}
+  if(!$('list').children.length)$('list').innerHTML='<p class="dim">Henter status …</p>';
+  const fs=await getList();
+  for(const f of fs){const old=S.list[f.id];if(!old)continue;
+    const inn=f.flat.filter(x=>!old.flat.includes(x)&&S.mine.includes(x)),out=old.flat.filter(x=>!f.flat.includes(x)&&S.mine.includes(x));
+    if(inn.length)old.news={t:'Ny på '+og(inn),at:Date.now()};else if(out.length)old.news={t:'Ikke længere på '+og(out),at:Date.now()};
+    old.flat=f.flat}
+  keep();
+  const rank=f=>mineOf(f).length?0:f.flat.length?1:f.rent.length?2:3,av=fs.filter(f=>!rank(f)).length;
+  $('list').innerHTML=`<p>Du kan se ${av} af ${fs.length} film på dine tjenester lige nu.</p>`+fs.sort((a,b)=>rank(a)-rank(b)).map(f=>card(f,fresh(f.id)?`<p><strong>${esc(fresh(f.id))}</strong></p>`:'')).join('');
+}
+
+// I aften
+async function genres(){if($('t-genre').options.length>1)return;const g=await api('/genre/movie/list');if($('t-genre').options.length>1)return;for(const x of g.genres)$('t-genre').add(new Option(x.name,x.id))}
+const shuffle=a=>{for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let lastPick=[];
+$('tonight').addEventListener('submit',async e=>{e.preventDefault();fail();
+  const btn=e.target.querySelector('button');
+  if(!S.mine.length){$('tres').innerHTML='<p class="note"><a href="#tjenester">Vælg dine tjenester</a> først.</p>';return}
+  btn.disabled=true;$('tres').innerHTML='<p class="dim">Leder …</p>';
+  const g=+$('t-genre').value,len=+$('t-len').value,min=+$('t-min').value;
+  const ok=f=>mineOf(f).length&&!S.seen[f.id]&&(!g||f.genres.includes(g))&&(!len||f.run&&f.run<=len)&&f.vote>=min;
+  try{let pick=[];
+    if($('t-src').value==='list')pick=shuffle((await getList()).filter(ok));
+    else{const all=await services(),ids=all.filter(s=>S.mine.includes(s.name)).flatMap(s=>s.ids);
+      const p={watch_region:'DK',with_watch_providers:ids.join('|'),with_watch_monetization_types:'flatrate|free|ads',sort_by:'popularity.desc','vote_count.gte':100,'vote_average.gte':min,include_adult:false};
+      if(g)p.with_genres=g;if(len){p['with_runtime.lte']=len;p['with_runtime.gte']=40}
+      const first=await api('/discover/movie',p),n=Math.min(first.total_pages,15);
+      // TMDB's filter er løst, så hver film tjekkes mod dine tjenester, før den vises
+      for(const pg of shuffle([...Array(n).keys()]).slice(0,5)){
+        const d=pg?await api('/discover/movie',{...p,page:pg+1}):first;
+        for(const r of shuffle(d.results)){if(pick.length>=6)break;const f=await film(r.id);if(ok(f)&&!pick.some(x=>x.id===f.id))pick.push(f)}
+        if(pick.length>=6)break}}
+    pick.sort((a,b)=>lastPick.includes(a.id)-lastPick.includes(b.id));pick=pick.slice(0,3);lastPick=pick.map(f=>f.id);
+    $('tres').innerHTML=pick.map(f=>card(f)).join('')||'<p class="note">Ingen film passer på alle valg. Prøv en anden genre, længere spilletid eller lavere bedømmelse.</p>';
+    btn.textContent=pick.length?'Find tre andre':'Find tre film';
+  }catch(x){$('tres').innerHTML='';fail(x.message)}btn.disabled=false});
+
+// Tjenester
+function services(){return svcs??=(async()=>{
+  const d=await api('/watch/providers/movie',{watch_region:'DK'}),by={};
+  for(const p of d.results){const n=norm(p.provider_name),s=by[n]??={name:n,ids:[],logo:p.logo_path,pr:999};s.ids.push(p.provider_id);s.pr=Math.min(s.pr,p.display_priorities?.DK??p.display_priority??999)}
+  return Object.values(by).sort((a,b)=>a.pr-b.pr||a.name.localeCompare(b.name,'da'));
+})().catch(e=>{svcs=null;throw e})}
+async function drawSvc(){
+  const all=await services(),q=$('sfilter').value.trim().toLowerCase();
+  let v=all.filter(s=>s.name.toLowerCase().includes(q));const total=v.length;
+  if(!q&&!showAll)v=v.filter((s,i)=>i<18||S.mine.includes(s.name));
+  $('svc').innerHTML=v.map(s=>`<label>${s.logo?`<img alt="" src="${IMG}w92${esc(s.logo)}">`:''}<span style="flex:1">${esc(s.name)}</span><input type="checkbox" value="${esc(s.name)}" ${S.mine.includes(s.name)?'checked':''}></label>`).join('')||'<p>Ingen tjeneste med det navn i Danmark.</p>';
+  $('more').hidden=v.length>=total;
+}
+$('svc').addEventListener('change',e=>{const n=e.target.value;S.mine=S.mine.filter(x=>x!==n);if(e.target.checked)S.mine.push(n);keep();drawWorth()});
+$('sfilter').addEventListener('input',()=>drawSvc().catch(x=>fail(x.message)));
+$('more').onclick=()=>{showAll=true;drawSvc()};
+const price=n=>S.price[n]??PRICES[n.toLowerCase()]??null;
+let wseq=0;
+async function drawWorth(){
+  const n=++wseq;
+  if(!Object.keys(S.list).length){$('worth').innerHTML='<p class="note">Føj film til Vil se, så viser appen her, hvilke abonnementer der dækker flest af dem, og hvad du kunne undvære.</p>';return}
+  const fs=await getList();if(n!==wseq)return;
+  const cov=s=>fs.filter(f=>f.flat.includes(s)),only=s=>cov(s).filter(f=>mineOf(f).length===1).length,add=s=>cov(s).filter(f=>!mineOf(f).length).length;
+  const others=[...new Set(fs.flatMap(f=>f.flat))].filter(s=>!S.mine.includes(s)&&add(s)).sort((a,b)=>add(b)-add(a)).slice(0,5);
+  const film=c=>c===1?'1 film':c+' film',idle=S.mine.filter(s=>!only(s)&&price(s)),sum=S.mine.reduce((t,s)=>t+(price(s)||0),0),unk=S.mine.filter(s=>price(s)===null);
+  const row=(s,c,t)=>`<div class="sub"><div><h3>${esc(s)}</h3><span class="small dim">${t}</span></div><label class="small"><input inputmode="numeric" data-price="${esc(s)}" value="${price(s)??''}" aria-label="Pris pr. måned for ${esc(s)}"> kr.</label><div class="bar"><i style="width:${100*c/fs.length}%"></i></div></div>`;
+  $('worth').innerHTML=`<div class="note"><p><strong>Du betaler cirka ${sum} kr. om måneden</strong>${unk.length?`, når ${esc(og(unk))} ikke er regnet med`:''}.</p>
+  ${idle.length?`<p>Ingen film på din Vil se-liste kræver ${esc(idle.length>1?idle.slice(0,-1).join(', ')+' eller '+idle.at(-1):idle[0])}. Vurdér ${idle.length>1?'dem hver for sig':'den'}, hvis du vil spare.</p>`:''}
+  ${others[0]?`<p>${esc(others[0])} ville give dig flest nye fra listen: ${film(add(others[0]))}.</p>`:''}</div>
+  ${S.mine.map(s=>row(s,cov(s).length,`${film(cov(s).length)} fra din liste, ${only(s)} kun her`)).join('')}
+  ${others.length?`<h3 style="margin-top:24px">Tjenester, du ikke har</h3>${others.map(s=>row(s,add(s),`${film(add(s))} fra din liste, som du ikke kan se nu`)).join('')}`:''}
+  <p class="small dim" style="margin-top:12px">Priserne er basispriser uden reklamer fra Forbrugerrådet Tænk, december 2026. Ret dem til det, du betaler. Skriv 0 for gratis. Serier og sport tæller ikke med.</p>`;
+}
+$('worth').addEventListener('change',e=>{const s=e.target.dataset.price;if(!s)return;const v=e.target.value.trim().replace(',','.');if(v===''||!(+v>=0))delete S.price[s];else S.price[s]=+v;keep();drawWorth()});
+$('export').onclick=()=>{$('backup').value=JSON.stringify(S);$('backup').select();navigator.clipboard?.writeText($('backup').value).then(()=>$('bmsg').textContent='Kopieret.',()=>$('bmsg').textContent='Markér og kopiér teksten selv.')};
+$('import').onclick=()=>{try{const d=JSON.parse($('backup').value),o=x=>x&&typeof x==='object'&&!Array.isArray(x);
+  if(!Array.isArray(d.mine)||!o(d.list)||!o(d.seen)||!Object.values(d.list).every(x=>x&&Array.isArray(x.flat)))throw 0;
+  S={mine:d.mine.map(String),list:d.list,seen:d.seen,price:o(d.price)?Object.fromEntries(Object.entries(d.price).filter(x=>typeof x[1]==='number')):{}};keep();show();$('bmsg').textContent='Indlæst.'}catch{$('bmsg').textContent='Teksten er ikke en gyldig kopi. Hent den igen på den anden enhed.'}};
+$('forget').onclick=()=>{key='';save('fpt-key','');show()};
+$('keyform').addEventListener('submit',async e=>{e.preventDefault();fail();key=$('key').value.replace(/^\s*bearer\s+/i,'').replace(/[\s"']/g,'');
+  if(!/^[0-9a-f]{32}$/i.test(key)&&!/^eyJ[\w-]+\.[\w-]+\.[\w-]+$/.test(key)){const n=key.length;key='';return fail(`Det ligner ikke en TMDB-nøgle (${n} tegn). Brug "API Key" på 32 tegn eller det lange "API Read Access Token", der begynder med eyJ.`)}
+  try{await api('/configuration');save('fpt-key',key);$('key').value='';location.hash=S.mine.length?'#soeg':'#tjenester';show()}
+  catch(x){key='';fail(x.message.includes('afviste')?'TMDB afviste nøglen. Tjek, at hele nøglen er kopieret med.':x.message)}});
+
+async function show(){
+  const h=location.hash.slice(1),v=key?(['soeg','vilse','iaften','tjenester'].includes(h)?h:'soeg'):'start';
+  for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!=='v-'+v;
+  for(const a of document.querySelectorAll('nav a'))a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
+  fail();
+  try{
+    if(v==='soeg'){$('nosvc').hidden=!!S.mine.length;if($('q').value)search();else if(innerWidth>700)$('q').focus()}
+    if(v==='vilse')await drawList();
+    if(v==='iaften')await genres();
+    if(v==='tjenester')await Promise.all([drawSvc(),drawWorth()]);
+  }catch(x){fail(x.message)}
+}
+addEventListener('hashchange',show);show();
+}
+</script>
+</body>
+</html>
