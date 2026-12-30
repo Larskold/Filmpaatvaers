@@ -27,7 +27,7 @@ foreach (explode('&', isset($_SERVER['QUERY_STRING']) ? $_SERVER['QUERY_STRING']
 $sti = isset($ind['path']) ? $ind['path'] : '';
 if (!preg_match('~\A/(configuration|film|search/movie|discover/movie|genre/movie/list|watch/providers/movie|movie/[0-9]{1,9})\z~', $sti)) svar(400, 'ukendt opslag');
 $tilladt = ['language', 'append_to_response', 'query', 'region', 'include_adult', 'watch_region', 'with_watch_providers',
-    'with_watch_monetization_types', 'sort_by', 'vote_count.gte', 'vote_average.gte', 'with_genres', 'with_runtime.lte', 'with_runtime.gte', 'page'];
+    'with_watch_monetization_types', 'sort_by', 'vote_count.gte', 'vote_average.gte', 'with_genres', 'certification_country', 'certification', 'certification.lte', 'with_runtime.lte', 'with_runtime.gte', 'page'];
 $ud = [];
 foreach ($tilladt as $navn) {
     if (isset($ind[$navn]) && strlen($ind[$navn]) <= 1000) $ud[$navn] = $ind[$navn];
@@ -51,7 +51,7 @@ function kald($sti, $ud, $hoved) {
 // Flere film i ét kald, så appen ikke sender mange kald på én gang til webhotellet.
 if ($sti === '/film') {
     if (!isset($ind['ids']) || !preg_match('~\A[0-9]{1,9}(,[0-9]{1,9}){0,19}\z~', $ind['ids'])) svar(400, 'ukendt opslag');
-    $ud['append_to_response'] = 'watch/providers';
+    $ud['append_to_response'] = 'watch/providers,release_dates';
     $m = curl_multi_init();
     $alle = [];
     foreach (array_unique(explode(',', $ind['ids'])) as $id) {
@@ -66,7 +66,15 @@ if ($sti === '/film') {
     $sidst = 0;
     foreach ($alle as $id => $c) {
         $sidst = (int) curl_getinfo($c, CURLINFO_HTTP_CODE);
-        $film[$id] = $sidst === 200 ? json_decode(curl_multi_getcontent($c), true) : null;
+        $f = $sidst === 200 ? json_decode(curl_multi_getcontent($c), true) : null;
+        if ($f) {
+            // Send kun de danske oplysninger videre.
+            $dk = isset($f['watch/providers']['results']['DK']) ? ['DK' => $f['watch/providers']['results']['DK']] : [];
+            $f['watch/providers'] = ['results' => (object) $dk];
+            $datoer = isset($f['release_dates']['results']) ? $f['release_dates']['results'] : [];
+            $f['release_dates'] = ['results' => array_values(array_filter($datoer, function ($d) { return $d['iso_3166_1'] === 'DK'; }))];
+        }
+        $film[$id] = $f;
     }
     if (!array_filter($film)) svar($sidst === 0 ? 502 : (in_array($sidst, [401, 404, 429], true) ? $sidst : 502), 'TMDB svarede ' . $sidst);
     if (!in_array(null, $film, true)) header('Cache-Control: private, max-age=3600');

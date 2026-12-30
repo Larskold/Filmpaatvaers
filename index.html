@@ -91,13 +91,16 @@ footer{background:var(--soft);padding-block:20px;font-size:15px}
 
 <section id="v-iaften" hidden>
 <h2>Hvad skal vi se i aften?</h2>
-<p>Tre forslag, som du kan se nu på dine egne tjenester. Film, du har markeret som set, kommer ikke med.</p>
+<p>Fem forslag, som du kan se nu på dine egne tjenester. Film, du har markeret som set, kommer ikke med.</p>
 <form id="tonight" class="row">
 <label>Fra<select id="t-src"><option value="all">Alle film</option><option value="list">Min Vil se-liste</option></select></label>
+<label>Type<select id="t-type"><option value="">Børn og voksne</option><option value="kids">Børnefilm</option><option value="adult">Voksenfilm</option></select></label>
+<label>Aldersgrænse<select id="t-age"><option value="">Alle</option><option value="A">Tilladt for alle</option><option value="7">Højst 7 år</option><option value="11">Højst 11 år</option><option value="15">Kun 15 år</option></select></label>
 <label>Genre<select id="t-genre"><option value="">Alle</option></select></label>
 <label>Længde<select id="t-len"><option value="">Lige meget</option><option value="90">Højst 1½ time</option><option value="120">Højst 2 timer</option></select></label>
 <label>Bedømmelse<select id="t-min"><option value="0">Alle</option><option value="6.5" selected>Mindst 6,5</option><option value="7.5">Mindst 7,5</option></select></label>
-<button class="main">Find tre film</button></form>
+<button class="main">Find fem film</button></form>
+<p class="small dim" style="margin-top:12px">Børnefilm er film i genren Familie, undtagen dem med aldersgrænse 15. Vælger du en aldersgrænse, vises kun film, hvor den danske grænse er kendt.</p>
 <div id="tres" aria-live="polite"></div>
 </section>
 
@@ -163,19 +166,25 @@ const cache=new Map();
 // På webhotellet hentes op til 20 film i ét kald
 let pending=[];
 function together(id){return new Promise((ok,no)=>{if(!pending.length)setTimeout(()=>{const all=pending;pending=[];for(let i=0;i<all.length;i+=20){const b=all.slice(i,i+20);
-  api('/film',{ids:b.map(x=>x.id).join(',')}).then(d=>b.forEach(x=>d.film[x.id]?x.ok(d.film[x.id]):x.no(Error('En film kunne ikke hentes. Prøv igen om lidt.'))),e=>b.forEach(x=>x.no(e)))}});pending.push({id,ok,no})})}
+  api('/film',{ids:b.map(x=>x.id).join(','),v:2}).then(d=>b.forEach(x=>d.film[x.id]?x.ok(d.film[x.id]):x.no(Error('En film kunne ikke hentes. Prøv igen om lidt.'))),e=>b.forEach(x=>x.no(e)))}});pending.push({id,ok,no})})}
 // Én film, der fejler, må ikke skjule resten
 async function films(ids){const r=await Promise.allSettled(ids.map(film)),ok=r.filter(x=>x.status==='fulfilled').map(x=>x.value);if(ids.length&&!ok.length)throw r[0].reason;return ok}
 function film(id){
-  if(!cache.has(id)){const p=(server?together(id):api('/movie/'+id,{append_to_response:'watch/providers'})).then(slim);p.catch(()=>cache.delete(id));cache.set(id,p)}
+  if(!cache.has(id)){const p=(server?together(id):api('/movie/'+id,{append_to_response:'watch/providers,release_dates'})).then(slim);p.catch(()=>cache.delete(id));cache.set(id,p)}
   return cache.get(id);
 }
 function slim(m){
   const dk=m['watch/providers']?.results?.DK||{};
   const names=(...t)=>[...new Set(t.flatMap(k=>dk[k]||[]).map(p=>norm(p.provider_name)))];
-  return{id:m.id,title:m.title,orig:m.original_title,year:(m.release_date||'').slice(0,4),poster:m.poster_path,run:m.runtime||0,vote:m.vote_count?m.vote_average:0,plot:m.overview,genres:(m.genres||[]).map(g=>g.id),
+  return{id:m.id,title:m.title,orig:m.original_title,year:(m.release_date||'').slice(0,4),poster:m.poster_path,run:m.runtime||0,vote:m.vote_count?m.vote_average:0,plot:m.overview,genres:(m.genres||[]).map(g=>g.id),age:ageOf(m),
     flat:names('flatrate','free','ads'),rent:names('rent','buy'),link:safeUrl(dk.link)};
 }
+// Den danske aldersgrænse: A, 7, 11 eller 15. Er der flere, gælder den højeste. Mangler den, er den ukendt (null).
+const AGES=['A','7','11','15'];
+function ageOf(m){const dk=m.release_dates?.results?.find(x=>x.iso_3166_1==='DK')?.release_dates||[],i=Math.max(-1,...dk.map(d=>AGES.indexOf(d.certification)));return i<0?null:AGES[i]}
+const ageText=a=>a===null?'Dansk aldersgrænse ukendt':a==='A'?'Tilladt for alle':'Aldersgrænse '+a+' år';
+// En børnefilm er en film i TMDB's genre Familie, som ikke er for 15 år og op. Resten regnes som voksenfilm.
+const FAMILY=10751,kids=f=>f.genres.includes(FAMILY)&&f.age!=='15';
 const mineOf=f=>f.flat.filter(n=>S.mine.includes(n));
 const og=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' og '+a.at(-1);
 const poster=f=>f.poster?`<img class="poster" loading="lazy" alt="" src="${IMG}w342${esc(f.poster)}">`:'<div class="poster"></div>';
@@ -184,7 +193,7 @@ function card(f,extra=''){
   const v=m.length?`<div class="verdict have">Se den på ${esc(og(m))}</div>`:o.length?`<div class="verdict other">Du mangler ${esc(o.length>1?o.slice(0,-1).join(', ')+' eller '+o.at(-1):o[0])}</div>`:f.rent.length?'<div class="verdict">Kan kun lejes eller købes</div>':'<div class="verdict">Ingen kendt streaming i Danmark</div>';
   const facts=[f.year,f.run?Math.floor(f.run/60)+' t '+f.run%60+' min':'',f.vote?f.vote.toFixed(1).replace('.',',')+' af 10':''].filter(Boolean).join(', ');
   return `<article class="film" data-id="${+f.id}">${poster(f)}<div><h3>${esc(f.title)}</h3>
-  <p class="dim small">${esc(facts)}${f.orig&&f.orig!==f.title?'<br>'+esc(f.orig):''}</p>${v}${extra}
+  <p class="dim small">${esc(facts)}${f.orig&&f.orig!==f.title?'<br>'+esc(f.orig):''}<br>${ageText(f.age)}</p>${v}${extra}
   ${m.length&&o.length?`<p class="small">Findes også på ${esc(og(o))}.</p>`:''}${f.rent.length?`<p class="small">Leje eller køb: ${esc(og(f.rent))}.</p>`:''}
   ${f.plot?`<p class="plot small dim">${esc(f.plot)}</p>`:''}
   <div class="acts">${acts(f.id)}${f.link?`<a class="small" style="align-self:center;padding:10px 4px" target="_blank" rel="noopener" href="${esc(f.link)}">Links til tjenesterne</a>`:''}</div></div></article>`;
@@ -256,22 +265,25 @@ $('tonight').addEventListener('submit',async e=>{e.preventDefault();fail();
   const btn=e.target.querySelector('button');
   if(!S.mine.length){$('tres').innerHTML='<p class="note"><a href="#tjenester">Vælg dine tjenester</a> først.</p>';return}
   btn.disabled=true;$('tres').innerHTML='<p class="dim">Leder …</p>';
-  const g=+$('t-genre').value,len=+$('t-len').value,min=+$('t-min').value;
-  const ok=f=>mineOf(f).length&&!S.seen[f.id]&&(!g||f.genres.includes(g))&&(!len||f.run&&f.run<=len)&&f.vote>=min;
+  const g=+$('t-genre').value,len=+$('t-len').value,min=+$('t-min').value,type=$('t-type').value,age=$('t-age').value;
+  const ageOk=a=>!age||a!==null&&(age==='15'?a==='15':AGES.indexOf(a)<=AGES.indexOf(age));
+  const ok=f=>mineOf(f).length&&!S.seen[f.id]&&(!g||f.genres.includes(g))&&(!len||f.run&&f.run<=len)&&f.vote>=min&&(!type||kids(f)===(type==='kids'))&&ageOk(f.age);
   try{let pick=[];
     if($('t-src').value==='list')pick=shuffle((await getList()).filter(ok));
     else{const all=await services(),ids=all.filter(s=>S.mine.includes(s.name)).flatMap(s=>s.ids);
       const p={watch_region:'DK',with_watch_providers:ids.join('|'),with_watch_monetization_types:'flatrate|free|ads',sort_by:'popularity.desc','vote_count.gte':100,'vote_average.gte':min,include_adult:false};
-      if(g)p.with_genres=g;if(len){p['with_runtime.lte']=len;p['with_runtime.gte']=40}
+      const gs=[g,type==='kids'&&FAMILY].filter(Boolean);if(gs.length)p.with_genres=[...new Set(gs)].join(',');
+      if(age){p.certification_country='DK';p[age==='15'?'certification':'certification.lte']=age}
+      if(len){p['with_runtime.lte']=len;p['with_runtime.gte']=40}
       const first=await api('/discover/movie',p),n=Math.min(first.total_pages,15);
       // TMDB's filter er løst, så hver film tjekkes mod dine tjenester, før den vises
       for(const pg of shuffle([...Array(n).keys()]).slice(0,5)){
         const d=pg?await api('/discover/movie',{...p,page:pg+1}):first;
-        for(const f of shuffle(await films(d.results.map(r=>r.id)))){if(pick.length>=6)break;if(ok(f)&&!pick.some(x=>x.id===f.id))pick.push(f)}
-        if(pick.length>=6)break}}
-    pick.sort((a,b)=>lastPick.includes(a.id)-lastPick.includes(b.id));pick=pick.slice(0,3);lastPick=pick.map(f=>f.id);
-    $('tres').innerHTML=pick.map(f=>card(f)).join('')||'<p class="note">Ingen film passer på alle valg. Prøv en anden genre, længere spilletid eller lavere bedømmelse.</p>';
-    btn.textContent=pick.length?'Find tre andre':'Find tre film';
+        for(const f of shuffle(await films(d.results.map(r=>r.id)))){if(pick.length>=10)break;if(ok(f)&&!pick.some(x=>x.id===f.id))pick.push(f)}
+        if(pick.length>=10)break}}
+    pick.sort((a,b)=>lastPick.includes(a.id)-lastPick.includes(b.id));pick=pick.slice(0,5);lastPick=pick.map(f=>f.id);
+    $('tres').innerHTML=(pick.length&&pick.length<5?`<p class="note">Appen fandt kun ${pick.length} film, der passer på alle valg.</p>`:'')+pick.map(f=>card(f)).join('')||'<p class="note">Ingen film passer på alle valg. Prøv en anden type, aldersgrænse eller genre, længere spilletid eller lavere bedømmelse.</p>';
+    btn.textContent=pick.length?'Find fem andre':'Find fem film';
   }catch(x){$('tres').innerHTML='';fail(x.message)}btn.disabled=false});
 
 // Tjenester
