@@ -34,6 +34,8 @@ a{color:inherit;text-underline-offset:3px}
 .dim{color:var(--dim)}.small{font-size:15px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
 .row label{display:grid;gap:4px;font-size:15px;font-weight:600}
+.row .check{display:flex;align-items:center;gap:10px;flex-basis:100%;min-height:46px;font-size:17px;cursor:pointer}
+.check input{min-height:0;width:22px;height:22px;accent-color:#0f4c4a;flex:none}
 .film{display:grid;grid-template-columns:104px 1fr;gap:16px;padding:18px 0;border-bottom:1px solid var(--line)}
 .poster{width:104px;aspect-ratio:2/3;background:var(--soft);border-radius:6px;object-fit:cover;display:block}
 .verdict{display:inline-block;margin:8px 0;padding:6px 12px;border-radius:6px;font-weight:700;background:var(--soft)}
@@ -94,13 +96,13 @@ footer{background:var(--soft);padding-block:20px;font-size:15px}
 <p>Fem forslag, som du kan se nu på dine egne tjenester. Film, du har markeret som set, kommer ikke med.</p>
 <form id="tonight" class="row">
 <label>Fra<select id="t-src"><option value="all">Alle film</option><option value="list">Min Vil se-liste</option></select></label>
-<label>Type<select id="t-type"><option value="">Børn og voksne</option><option value="kids">Børnefilm</option><option value="adult">Voksenfilm</option></select></label>
 <label>Aldersgrænse<select id="t-age"><option value="">Alle</option><option value="A">Tilladt for alle</option><option value="7">Højst 7 år</option><option value="11">Højst 11 år</option><option value="15">Kun 15 år</option></select></label>
 <label>Genre<select id="t-genre"><option value="">Alle</option></select></label>
 <label>Længde<select id="t-len"><option value="">Lige meget</option><option value="90">Højst 1½ time</option><option value="120">Højst 2 timer</option></select></label>
 <label>Bedømmelse<select id="t-min"><option value="0">Alle</option><option value="6.5" selected>Mindst 6,5</option><option value="7.5">Mindst 7,5</option></select></label>
+<label class="check"><input type="checkbox" id="t-nokids">Foreslå ikke børnefilm</label>
 <button class="main">Find fem film</button></form>
-<p class="small dim" style="margin-top:12px">Børnefilm er film i genren Familie, undtagen dem med aldersgrænse 15. Vælger du en aldersgrænse, vises kun film, hvor den danske grænse er kendt.</p>
+<p class="small dim" style="margin-top:12px">Som børnefilm regnes film i genren Familie, undtagen dem med aldersgrænse 15. Vælger du en aldersgrænse, vises kun film, hvor den danske grænse er kendt.</p>
 <div id="tres" aria-live="polite"></div>
 </section>
 
@@ -183,7 +185,7 @@ function slim(m){
 const AGES=['A','7','11','15'];
 function ageOf(m){const dk=m.release_dates?.results?.find(x=>x.iso_3166_1==='DK')?.release_dates||[],i=Math.max(-1,...dk.map(d=>AGES.indexOf(d.certification)));return i<0?null:AGES[i]}
 const ageText=a=>a===null?'Dansk aldersgrænse ukendt':a==='A'?'Tilladt for alle':'Aldersgrænse '+a+' år';
-// En børnefilm er en film i TMDB's genre Familie, som ikke er for 15 år og op. Resten regnes som voksenfilm.
+// En børnefilm er en film i TMDB's genre Familie, som ikke er for 15 år og op.
 const FAMILY=10751,kids=f=>f.genres.includes(FAMILY)&&f.age!=='15';
 const mineOf=f=>f.flat.filter(n=>S.mine.includes(n));
 const og=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' og '+a.at(-1);
@@ -265,14 +267,14 @@ $('tonight').addEventListener('submit',async e=>{e.preventDefault();fail();
   const btn=e.target.querySelector('button');
   if(!S.mine.length){$('tres').innerHTML='<p class="note"><a href="#tjenester">Vælg dine tjenester</a> først.</p>';return}
   btn.disabled=true;$('tres').innerHTML='<p class="dim">Leder …</p>';
-  const g=+$('t-genre').value,len=+$('t-len').value,min=+$('t-min').value,type=$('t-type').value,age=$('t-age').value;
+  const g=+$('t-genre').value,len=+$('t-len').value,min=+$('t-min').value,noKids=$('t-nokids').checked,age=$('t-age').value;
   const ageOk=a=>!age||a!==null&&(age==='15'?a==='15':AGES.indexOf(a)<=AGES.indexOf(age));
-  const ok=f=>mineOf(f).length&&!S.seen[f.id]&&(!g||f.genres.includes(g))&&(!len||f.run&&f.run<=len)&&f.vote>=min&&(!type||kids(f)===(type==='kids'))&&ageOk(f.age);
+  const ok=f=>mineOf(f).length&&!S.seen[f.id]&&(!g||f.genres.includes(g))&&(!len||f.run&&f.run<=len)&&f.vote>=min&&!(noKids&&kids(f))&&ageOk(f.age);
   try{let pick=[];
     if($('t-src').value==='list')pick=shuffle((await getList()).filter(ok));
     else{const all=await services(),ids=all.filter(s=>S.mine.includes(s.name)).flatMap(s=>s.ids);
       const p={watch_region:'DK',with_watch_providers:ids.join('|'),with_watch_monetization_types:'flatrate|free|ads',sort_by:'popularity.desc','vote_count.gte':100,'vote_average.gte':min,'with_runtime.gte':40,include_adult:false};
-      const gs=[g,type==='kids'&&FAMILY].filter(Boolean);if(gs.length)p.with_genres=[...new Set(gs)].join(',');
+      if(g)p.with_genres=g;
       if(age){p.certification_country='DK';p[age==='15'?'certification':'certification.lte']=age}
       if(len)p['with_runtime.lte']=len;
       const first=await api('/discover/movie',p),n=Math.min(first.total_pages,15);
@@ -282,7 +284,7 @@ $('tonight').addEventListener('submit',async e=>{e.preventDefault();fail();
         for(const f of shuffle(await films(d.results.map(r=>r.id)))){if(pick.length>=10)break;if(ok(f)&&!pick.some(x=>x.id===f.id))pick.push(f)}
         if(pick.length>=10)break}}
     pick.sort((a,b)=>lastPick.includes(a.id)-lastPick.includes(b.id));pick=pick.slice(0,5);lastPick=pick.map(f=>f.id);
-    $('tres').innerHTML=(pick.length&&pick.length<5?`<p class="note">Appen fandt kun ${pick.length} film, der passer på alle valg.</p>`:'')+pick.map(f=>card(f)).join('')||'<p class="note">Ingen film passer på alle valg. Prøv en anden type, aldersgrænse eller genre, længere spilletid eller lavere bedømmelse.</p>';
+    $('tres').innerHTML=(pick.length&&pick.length<5?`<p class="note">Appen fandt kun ${pick.length} film, der passer på alle valg.</p>`:'')+pick.map(f=>card(f)).join('')||'<p class="note">Ingen film passer på alle valg. Prøv en anden aldersgrænse eller genre, længere spilletid eller lavere bedømmelse.</p>';
     btn.textContent=pick.length?'Find fem andre':'Find fem film';
   }catch(x){$('tres').innerHTML='';fail(x.message)}btn.disabled=false});
 
