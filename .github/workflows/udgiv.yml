@@ -6,6 +6,7 @@ on:
     paths:
       - index.html
       - tmdb.php
+      - filmaften.php
       - .github/udgiv.sh
       - .github/workflows/udgiv.yml
   workflow_dispatch:

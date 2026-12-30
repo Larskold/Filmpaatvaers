@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Lægger tmdb.php, tmdb-noegle.php og index.html på webhotellet via krypteret FTP (FTPS).
+# Lægger tmdb.php, tmdb-noegle.php, filmaften.php og index.html på webhotellet via krypteret FTP (FTPS).
 # Rører kun de filer (og de midlertidige *.ny) og sletter aldrig andet.
+# Mappen filmaften-data laves af filmaften.php på webhotellet. Den røres ikke her.
 # Repoet er offentligt, så loggen må ikke vise mappens indhold eller loginoplysninger.
 set -euo pipefail
 
@@ -46,7 +47,7 @@ if grep -qx 'index.html' "$tmp/navne"; then
   ftp "ftp://$server/index.html" --output "$tmp/nuvaerende.html" || fejl "Kunne ikke hente den nuværende index.html."
   grep -q '<title>Film på tværs' "$tmp/nuvaerende.html" ||
     fejl "index.html i FTP-kontoens mappe er ikke Film på tværs. Intet er ændret. Brug en FTP-konto, der peger på mappen for filmpaatvaers.grasberger.dk."
-elif andet=$(grep -vxE '\.|\.\.|\.well-known|cgi-bin|\.htaccess|\.user\.ini|php\.ini|[0-9]{3}\.shtml|\.ftpquota|error_log|index\.html\.ny|tmdb(-noegle)?\.php(\.ny)?|Filmpaatvaers' "$tmp/navne"); then
+elif andet=$(grep -vxE '\.|\.\.|\.well-known|cgi-bin|\.htaccess|\.user\.ini|php\.ini|[0-9]{3}\.shtml|\.ftpquota|error_log|index\.html\.ny|(tmdb|tmdb-noegle|filmaften)\.php(\.ny)?|filmaften-data|Filmpaatvaers' "$tmp/navne"); then
   # Vis kun navne, som er ens på alle webhoteller. Resten tælles bare.
   kendte=$(grep -xE 'public_html|www|mail|etc|logs|tmp|ssl|filmpaatvaers\.grasberger\.dk|index\.php|default\.(html|php)|favicon\.ico|robots\.txt' <<<"$andet" | paste -sd, || true)
   fejl "FTP-kontoens mappe indeholder $(wc -l <<<"$andet") ukendte navne. Genkendt: ${kendte:-ingen}. Intet er ændret. Brug en FTP-konto, der peger på mappen for filmpaatvaers.grasberger.dk."
@@ -73,6 +74,7 @@ else
   laeg_op tmdb.php tmdb.php
   echo "::warning::TMDB_KEY mangler, så appen beder stadig om en nøgle i browseren."
 fi
+laeg_op filmaften.php filmaften.php
 laeg_op index.html index.html
 
 # Kontrollér, at besøgende får den nye version.
