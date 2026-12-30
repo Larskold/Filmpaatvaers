@@ -123,19 +123,20 @@ const $=i=>document.getElementById(i), API='https://api.themoviedb.org/3', IMG='
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const safeUrl=u=>/^https:\/\//.test(u||'')?u:'';
 // Basispriser pr. måned uden reklamer, fra Forbrugerrådet Tænks oversigt (hentet dec. 2026). Kan rettes i appen.
-const PRICES={'netflix':149,'hbo max':129,'viaplay':99,'disney plus':99,'disney+':99,'amazon prime video':98,'skyshowtime':109,'tv 2 play':99,'tv2 play':99,'tv 2':99,'mubi':99,'apple tv plus':79,'apple tv+':79,'nordisk film+':69,'nordisk film plus':69};
+const PRICES={'netflix':149,'hbo max':129,'viaplay':99,'disney plus':99,'disney+':99,'amazon prime video':98,'skyshowtime':109,'tv 2 play':99,'tv2 play':99,'tv 2':99,'mubi':99,'apple tv':79,'apple tv plus':79,'apple tv+':79,'nordisk film+':69,'nordisk film plus':69};
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{fail('Browseren kan ikke gemme data. Er du i privat vindue?')}};
 let key=load('fpt-key',''), S={mine:[],list:{},seen:{},price:{},...load('fpt',{})}, svcs=null, showAll=false;
 const keep=()=>save('fpt',S);
 const fail=m=>{$('err').textContent=m||'';$('err').hidden=!m};
 
-// "Netflix" og "Netflix Standard with Ads" er samme tjeneste for brugeren
-const norm=n=>n.replace(/\s*(standard|basic)?\s*with ads$/i,'').trim();
+// "Netflix", "Netflix Kids" og "Netflix Standard with Ads" er samme tjeneste for brugeren
+const norm=n=>n.replace(/^Netflix Kids$/,'Netflix').replace(/\s*(standard|basic)?\s*with ads$/i,'').trim();
 
 let running=0;const queue=[];
 const slot=()=>new Promise(r=>{queue.push(r);pump()});
 const pump=()=>{while(running<8&&queue.length){running++;queue.shift()()}};
+const wait=ms=>new Promise(f=>setTimeout(f,ms));
 async function api(path,params={},retry=2){
   const u=server?new URL('tmdb.php',location.href.split(/[?#]/)[0]):new URL(API+path);if(server)u.searchParams.set('path',path);u.searchParams.set('language','da-DK');
   for(const k in params)u.searchParams.set(k,params[k]);
@@ -143,10 +144,13 @@ async function api(path,params={},retry=2){
   if(!server){if(key.length>60)o.headers.Authorization='Bearer '+key;else u.searchParams.set('api_key',key)}
   await slot();let r;
   try{r=await fetch(u,o)}catch{throw Error('Browseren kunne ikke få forbindelse til TMDB. Er appen åbnet inde i en anden app, så åbn den i Safari eller Chrome i stedet. Ellers tjek netværk og reklameblokering.')}finally{running--;pump()}
-  if(r.status===429&&retry){await new Promise(f=>setTimeout(f,1500));return api(path,params,retry-1)}
+  if(r.status===429&&retry){await wait(1500);return api(path,params,retry-1)}
   if(r.status===401)throw Error(server?'TMDB afviste webhotellets nøgle. Ret TMDB_KEY på GitHub, og udgiv igen.':'TMDB afviste nøglen. Skift den under Tjenester.');
   if(!r.ok)throw Error('TMDB svarede med fejl '+r.status+'. Prøv igen om lidt.');
-  try{return await r.json()}catch{throw Error('Webstedet svarede ikke som ventet. Genindlæs siden.')}
+  try{return await r.json()}catch{
+    // Webhotellets robotbeskyttelse svarer nogle gange med en venteside i stedet
+    if(retry){await wait(1200);return api(path,params,retry-1)}
+    throw Error('Webhotellet svarede med en venteside. Genindlæs siden, og prøv igen.')}
 }
 // På webhotellet slår tmdb.php op med sin egen nøgle. Findes den ikke, bruger appen nøglen i browseren.
 let server=false;
@@ -156,8 +160,14 @@ async function findServer(){
   catch{server=load('fpt-server',false)}
 }
 const cache=new Map();
+// På webhotellet hentes op til 20 film i ét kald
+let pending=[];
+function together(id){return new Promise((ok,no)=>{if(!pending.length)setTimeout(()=>{const all=pending;pending=[];for(let i=0;i<all.length;i+=20){const b=all.slice(i,i+20);
+  api('/film',{ids:b.map(x=>x.id).join(',')}).then(d=>b.forEach(x=>d.film[x.id]?x.ok(d.film[x.id]):x.no(Error('En film kunne ikke hentes. Prøv igen om lidt.'))),e=>b.forEach(x=>x.no(e)))}});pending.push({id,ok,no})})}
+// Én film, der fejler, må ikke skjule resten
+async function films(ids){const r=await Promise.allSettled(ids.map(film)),ok=r.filter(x=>x.status==='fulfilled').map(x=>x.value);if(ids.length&&!ok.length)throw r[0].reason;return ok}
 function film(id){
-  if(!cache.has(id)){const p=api('/movie/'+id,{append_to_response:'watch/providers'}).then(slim);p.catch(()=>cache.delete(id));cache.set(id,p)}
+  if(!cache.has(id)){const p=(server?together(id):api('/movie/'+id,{append_to_response:'watch/providers'})).then(slim);p.catch(()=>cache.delete(id));cache.set(id,p)}
   return cache.get(id);
 }
 function slim(m){
@@ -208,7 +218,7 @@ async function search(){
     let shown=0;$('res').innerHTML='<div></div><button style="margin-top:16px">Vis flere</button>';
     const [box,btn]=$('res').children;
     const more=async()=>{btn.disabled=true;
-      try{const fs=await Promise.all(d.results.slice(shown,shown+8).map(r=>film(r.id)));if(n!==seq)return;
+      try{const fs=await films(d.results.slice(shown,shown+8).map(r=>r.id));if(n!==seq)return;
         shown+=8;box.insertAdjacentHTML('beforeend',fs.map(f=>card(f)).join(''));btn.hidden=shown>=d.results.length}
       catch(x){if(n===seq)fail(x.message)}btn.disabled=false};
     btn.onclick=more;await more();
@@ -257,7 +267,7 @@ $('tonight').addEventListener('submit',async e=>{e.preventDefault();fail();
       // TMDB's filter er løst, så hver film tjekkes mod dine tjenester, før den vises
       for(const pg of shuffle([...Array(n).keys()]).slice(0,5)){
         const d=pg?await api('/discover/movie',{...p,page:pg+1}):first;
-        for(const r of shuffle(d.results)){if(pick.length>=6)break;const f=await film(r.id);if(ok(f)&&!pick.some(x=>x.id===f.id))pick.push(f)}
+        for(const f of shuffle(await films(d.results.map(r=>r.id)))){if(pick.length>=6)break;if(ok(f)&&!pick.some(x=>x.id===f.id))pick.push(f)}
         if(pick.length>=6)break}}
     pick.sort((a,b)=>lastPick.includes(a.id)-lastPick.includes(b.id));pick=pick.slice(0,3);lastPick=pick.map(f=>f.id);
     $('tres').innerHTML=pick.map(f=>card(f)).join('')||'<p class="note">Ingen film passer på alle valg. Prøv en anden genre, længere spilletid eller lavere bedømmelse.</p>';
@@ -265,15 +275,18 @@ $('tonight').addEventListener('submit',async e=>{e.preventDefault();fail();
   }catch(x){$('tres').innerHTML='';fail(x.message)}btn.disabled=false});
 
 // Tjenester
+// De tjenester, der vises først. TMDB's egen rækkefølge gemmer blandt andet HBO Max langt nede.
+const TOP=['Netflix','HBO Max','Viaplay','TV 2','Disney Plus','Amazon Prime Video','SkyShowtime','Apple TV','Nordisk Film+','DRTV','Filmstriben','MUBI','Allente','TV2 Skyshowtime','Pluto TV'];
+const top=n=>{const i=TOP.indexOf(n);return i<0?99:i};
 function services(){return svcs??=(async()=>{
   const d=await api('/watch/providers/movie',{watch_region:'DK'}),by={};
   for(const p of d.results){const n=norm(p.provider_name),s=by[n]??={name:n,ids:[],logo:p.logo_path,pr:999};s.ids.push(p.provider_id);s.pr=Math.min(s.pr,p.display_priorities?.DK??p.display_priority??999)}
-  return Object.values(by).sort((a,b)=>a.pr-b.pr||a.name.localeCompare(b.name,'da'));
+  return Object.values(by).sort((a,b)=>top(a.name)-top(b.name)||a.pr-b.pr||a.name.localeCompare(b.name,'da'));
 })().catch(e=>{svcs=null;throw e})}
 async function drawSvc(){
   const all=await services(),q=$('sfilter').value.trim().toLowerCase();
   let v=all.filter(s=>s.name.toLowerCase().includes(q));const total=v.length;
-  if(!q&&!showAll)v=v.filter((s,i)=>i<18||S.mine.includes(s.name));
+  if(!q&&!showAll)v=v.filter((s,i)=>i<TOP.length||S.mine.includes(s.name));
   $('svc').innerHTML=v.map(s=>`<label>${s.logo?`<img alt="" src="${IMG}w92${esc(s.logo)}">`:''}<span style="flex:1">${esc(s.name)}</span><input type="checkbox" value="${esc(s.name)}" ${S.mine.includes(s.name)?'checked':''}></label>`).join('')||'<p>Ingen tjeneste med det navn i Danmark.</p>';
   $('more').hidden=v.length>=total;
 }
