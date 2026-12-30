@@ -37,6 +37,7 @@ ftp() {
 
 # Stop, hvis FTP-kontoen peger på en forkert mappe, så en anden side ikke overskrives.
 # Første gang må mappen kun indeholde det, et webhotel selv lægger i en ny mappe.
+# Filmpaatvaers er undermappen fra den første FTP-konto.
 ftp "ftp://$server/" --output "$tmp/liste" ||
   fejl "Kunne ikke logge ind eller læse mappen (curl-fejlen står ovenfor). Tjek server, brugernavn og adgangskode."
 touch "$tmp/liste"
@@ -45,7 +46,7 @@ if grep -qx 'index.html' "$tmp/navne"; then
   ftp "ftp://$server/index.html" --output "$tmp/nuvaerende.html" || fejl "Kunne ikke hente den nuværende index.html."
   grep -q '<title>Film på tværs' "$tmp/nuvaerende.html" ||
     fejl "index.html i FTP-kontoens mappe er ikke Film på tværs. Intet er ændret. Brug en FTP-konto, der peger på mappen for filmpaatvaers.grasberger.dk."
-elif grep -qvxE '\.|\.\.|\.well-known|cgi-bin|\.htaccess|\.ftpquota|error_log|index\.html\.ny' "$tmp/navne"; then
+elif grep -qvxE '\.|\.\.|\.well-known|cgi-bin|\.htaccess|\.ftpquota|error_log|index\.html\.ny|Filmpaatvaers' "$tmp/navne"; then
   fejl "FTP-kontoens mappe indeholder andet end en ny, tom side. Intet er ændret. Brug en FTP-konto, der peger på mappen for filmpaatvaers.grasberger.dk."
 fi
 
