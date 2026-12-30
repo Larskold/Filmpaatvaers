@@ -1,5 +1,5 @@
 <?php
-// Fælles filmaften: deltagerne foreslår film og giver dem 0-5 point.
+// Fælles filmaften: deltagerne foreslår film og giver dem 0-5 point. Højeste gennemsnit vinder.
 // Hver aften ligger i sin egen fil i filmaften-data/, som kun findes på webhotellet.
 // Reglerne håndhæves her og ikke kun i browseren.
 ini_set('display_errors', '0');
@@ -40,35 +40,79 @@ function ny_deltager(&$a, $navn) {
     return [$id, $token];
 }
 
-// Det, en deltager må se. Andres stemmer sendes aldrig, og point sendes først, når afstemningen er slut.
-function vis($a, $mig) {
-    $film = [];
+// Så mange film mangler deltageren at give point. Egne film og den, man har nedlagt veto mod, tæller ikke med.
+function mangler($a, $mig) {
+    $n = 0;
     foreach ($a['film'] as $id => $f) {
+        if ($f['af'] !== $mig && !isset($a['stemmer'][$mig][$id]) && ($a['veto'][$mig] ?? 0) !== $id) $n++;
+    }
+    return $n;
+}
+
+// Rækkefølgen: film uden veto først, så højeste gennemsnit. Har alle film fået veto, går færrest vetoer forud.
+// Kun afgivne stemmer tæller, så ingen film taber på, at den, der foreslog den, ikke må stemme.
+function stilling($a) {
+    $alle = [];
+    foreach ($a['film'] as $id => $f) {
+        $p = [];
+        foreach ($a['stemmer'] as $s) if (isset($s[$id])) $p[] = $s[$id];
+        $alle[$id] = ['id' => $id, 'sum' => array_sum($p), 'antal' => count($p), 'veto' => count(array_keys($a['veto'] ?? [], $id, true)), 'titel' => $f['titel']];
+    }
+    uasort($alle, function ($x, $y) { return bedre($x, $y) ?: strcmp($x['titel'], $y['titel']); });
+    return $alle;
+}
+function bedre($x, $y) {
+    // Brøkerne ganges over kors, så afrunding ikke kan afgøre noget. Film uden stemmer kommer efter film med.
+    return $x['veto'] <=> $y['veto'] ?: ($y['antal'] > 0) <=> ($x['antal'] > 0) ?: $y['sum'] * $x['antal'] <=> $x['sum'] * $y['antal'];
+}
+
+// Afslutter afstemningen og trækker lod, hvis flere film står lige. Lodtrækningen gemmes, så alle ser samme vinder,
+// og den gentages kun, hvis det er andre film, der står lige.
+function afslut(&$a) {
+    $a['fase'] = 'slut';
+    $alle = stilling($a);
+    $top = reset($alle);
+    $brugt = array_sum(array_column($alle, 'antal')) + array_sum(array_column($alle, 'veto'));
+    $bedste = $brugt ? array_keys(array_filter($alle, function ($x) use ($top) { return bedre($x, $top) === 0; })) : [];
+    sort($bedste);
+    if (($a['lod']['mellem'] ?? null) !== $bedste) $a['lod'] = ['mellem' => $bedste, 'film' => $bedste ? $bedste[random_int(0, count($bedste) - 1)] : 0];
+}
+
+// Det, en deltager må se. Andres stemmer og vetoer sendes aldrig, og resultatet sendes først, når afstemningen er slut.
+function vis($a, $mig) {
+    $slut = $a['fase'] === 'slut';
+    if ($slut && !isset($a['lod'])) afslut($a);
+    $film = [];
+    foreach ($slut ? stilling($a) : $a['film'] as $id => $r) {
+        $f = $a['film'][$id];
         $ud = ['id' => $id, 'titel' => $f['titel'], 'aar' => $f['aar'], 'poster' => $f['poster'],
             'af' => $a['deltagere'][$f['af']]['navn'], 'min' => $f['af'] === $mig];
-        if ($a['fase'] !== 'forslag') $ud['mine'] = $a['stemmer'][$mig][$id] ?? 0;
-        if ($a['fase'] === 'slut') {
-            $ud['point'] = 0;
-            foreach ($a['stemmer'] as $s) $ud['point'] += $s[$id] ?? 0;
+        if ($a['fase'] === 'stem') {
+            $ud['mine'] = $a['stemmer'][$mig][$id] ?? null;
+            $ud['veto'] = ($a['veto'][$mig] ?? 0) === $id;
         }
+        if ($slut) $ud += ['snit' => $r['antal'] ? round($r['sum'] / $r['antal'], 2) : null, 'antal' => $r['antal'], 'vetoer' => $r['veto'],
+            'vinder' => $a['lod']['film'] === $id, 'lige' => count($a['lod']['mellem']) > 1 && in_array($id, $a['lod']['mellem'], true)];
         $film[] = $ud;
     }
-    if ($a['fase'] === 'slut') usort($film, function ($x, $y) { return $y['point'] <=> $x['point'] ?: strcmp($x['titel'], $y['titel']); });
+    if ($slut) usort($film, function ($x, $y) { return $y['vinder'] <=> $x['vinder']; });
     $delt = [];
     foreach ($a['deltagere'] as $id => $d) $delt[] = ['navn' => $d['navn'], 'vaert' => $id === $a['vaert'], 'mig' => $id === $mig, 'faerdig' => $d['faerdig']];
-    return ['v' => $a['v'], 'navn' => $a['navn'], 'fase' => $a['fase'], 'vaert' => $mig === $a['vaert'], 'deltagere' => $delt, 'film' => $film];
+    return ['v' => $a['v'], 'navn' => $a['navn'], 'fase' => $a['fase'], 'maks' => $a['maks'] ?? 3, 'vaert' => $mig === $a['vaert'], 'deltagere' => $delt, 'film' => $film];
 }
 
 function opret($ind) {
     $navn = tekst($ind['navn'] ?? null, 60, 'Navnet på aftenen');
     $dit = tekst($ind['deltager'] ?? null, 30, 'Dit navn');
+    $maks = $ind['maks'] ?? 3;
+    if (!is_int($maks) || $maks < 1 || $maks > 5) fejl('Vælg højst 1 til 5 film per person.');
     if (!is_dir(MAPPE) && !mkdir(MAPPE, 0700) && !is_dir(MAPPE)) fejl('Webhotellet kan ikke gemme filmaftener.', 500);
     if (!is_file(MAPPE . '/.htaccess')) file_put_contents(MAPPE . '/.htaccess', "Require all denied\n");
     $filer = glob(MAPPE . '/aften-*.php') ?: [];
     foreach ($filer as $i => $f) if (filemtime($f) < time() - DAGE * 86400) { unlink($f); unset($filer[$i]); }
     if (count($filer) >= 500) fejl('Der er for mange filmaftener lige nu.', 503);
     $id = bin2hex(random_bytes(8));
-    $a = ['v' => 1, 'taeller' => 0, 'navn' => $navn, 'fase' => 'forslag', 'vaert' => 'd1', 'deltagere' => [], 'film' => [], 'stemmer' => []];
+    $a = ['v' => 1, 'taeller' => 0, 'navn' => $navn, 'fase' => 'forslag', 'maks' => $maks, 'vaert' => 'd1', 'deltagere' => [], 'film' => [], 'stemmer' => [], 'veto' => []];
     [$mig, $token] = ny_deltager($a, $dit);
     $h = fopen(MAPPE . "/aften-$id.php", 'x+');
     if (!$h || !flock($h, LOCK_EX)) fejl('Webhotellet kan ikke gemme filmaftener.', 500);
@@ -111,7 +155,7 @@ function handling($ind) {
             if ($a['fase'] !== 'forslag') fejl('Der er lukket for forslag.');
             if ($film < 1) fejl('Filmen mangler.');
             if (isset($a['film'][$film])) fejl($a['film'][$film]['af'] === $mig ? 'Du har allerede foreslået filmen.' : $a['deltagere'][$a['film'][$film]['af']]['navn'] . ' har allerede foreslået filmen.');
-            if (count(array_filter($a['film'], function ($f) use ($mig) { return $f['af'] === $mig; })) >= 20) fejl('Du kan ikke foreslå flere film.');
+            if (count(array_filter($a['film'], function ($f) use ($mig) { return $f['af'] === $mig; })) >= ($a['maks'] ?? 3)) fejl('Du har brugt alle dine forslag. Fjern en film for at foreslå en anden.');
             $aar = $ind['aar'] ?? '';
             $poster = $ind['poster'] ?? '';
             $a['film'][$film] = ['titel' => tekst($ind['titel'] ?? null, 200, 'Titlen'),
@@ -123,6 +167,7 @@ function handling($ind) {
             if (!isset($a['film'][$film]) || ($a['film'][$film]['af'] !== $mig && !$vaert)) fejl('Du kan kun fjerne dine egne film.', 403);
             unset($a['film'][$film]);
             foreach ($a['stemmer'] as $d => $s) unset($a['stemmer'][$d][$film]);
+            $a['veto'] = array_filter($a['veto'] ?? [], function ($v) use ($film) { return $v !== $film; });
         } elseif ($hvad === 'stem') {
             if ($a['fase'] !== 'stem') fejl('Der er ikke åbent for afstemning.');
             if (!isset($a['film'][$film])) fejl('Filmen er ikke med.');
@@ -130,14 +175,28 @@ function handling($ind) {
             $p = $ind['point'] ?? null;
             if (!is_int($p) || $p < 0 || $p > 5) fejl('Du kan give 0 til 5 point.');
             $a['stemmer'][$mig][$film] = $p;
+        } elseif ($hvad === 'veto') {
+            // Ét veto hver. Film 0 trækker det tilbage, og en ny film flytter det.
+            if ($a['fase'] !== 'stem') fejl('Der er ikke åbent for afstemning.');
+            if ($film !== 0 && !isset($a['film'][$film])) fejl('Filmen er ikke med.');
+            if ($film !== 0 && $a['film'][$film]['af'] === $mig) fejl('Du kan ikke nedlægge veto mod din egen film.', 403);
+            unset($a['veto'][$mig]);
+            if ($film !== 0) $a['veto'][$mig] = $film;
+            if (mangler($a, $mig)) $a['deltagere'][$mig]['faerdig'] = false;
         } elseif ($hvad === 'faerdig') {
             if ($a['fase'] === 'slut') fejl('Afstemningen er slut.');
-            $a['deltagere'][$mig]['faerdig'] = ($ind['faerdig'] ?? null) === true;
+            $ja = ($ind['faerdig'] ?? null) === true;
+            if ($ja && $a['fase'] === 'stem' && ($n = mangler($a, $mig))) fejl("Du mangler at give point til $n film.");
+            $a['deltagere'][$mig]['faerdig'] = $ja;
+            // Når alle har stemt, kommer resultatet af sig selv.
+            if ($a['fase'] === 'stem' && !in_array(false, array_column($a['deltagere'], 'faerdig'), true)) afslut($a);
         } elseif ($hvad === 'fase') {
             if (!$vaert) fejl('Kun værten kan gå videre.', 403);
             $til = $ind['fase'] ?? '';
             if (!in_array($a['fase'] . '>' . (is_string($til) ? $til : ''), ['forslag>stem', 'stem>forslag', 'stem>slut', 'slut>stem'], true)) fejl('Aftenen er allerede gået videre.');
             if ($til === 'stem' && count($a['film']) < 2) fejl('Der skal være mindst to film at stemme om.');
+            if ($til === 'stem' && count($a['deltagere']) < 2) fejl('Der skal være mindst to deltagere.');
+            if ($til === 'slut') afslut($a);
             $a['fase'] = $til;
             foreach ($a['deltagere'] as $d => $x) $a['deltagere'][$d]['faerdig'] = false;
         } else fejl('Ukendt handling.');
