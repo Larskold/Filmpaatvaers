@@ -46,8 +46,10 @@ if grep -qx 'index.html' "$tmp/navne"; then
   ftp "ftp://$server/index.html" --output "$tmp/nuvaerende.html" || fejl "Kunne ikke hente den nuværende index.html."
   grep -q '<title>Film på tværs' "$tmp/nuvaerende.html" ||
     fejl "index.html i FTP-kontoens mappe er ikke Film på tværs. Intet er ændret. Brug en FTP-konto, der peger på mappen for filmpaatvaers.grasberger.dk."
-elif grep -qvxE '\.|\.\.|\.well-known|cgi-bin|\.htaccess|\.ftpquota|error_log|index\.html\.ny|Filmpaatvaers' "$tmp/navne"; then
-  fejl "FTP-kontoens mappe indeholder andet end en ny, tom side. Intet er ændret. Brug en FTP-konto, der peger på mappen for filmpaatvaers.grasberger.dk."
+elif andet=$(grep -vxE '\.|\.\.|\.well-known|cgi-bin|\.htaccess|\.user\.ini|php\.ini|[0-9]{3}\.shtml|\.ftpquota|error_log|index\.html\.ny|Filmpaatvaers' "$tmp/navne"); then
+  # Vis kun navne, som er ens på alle webhoteller. Resten tælles bare.
+  kendte=$(grep -xE 'public_html|www|mail|etc|logs|tmp|ssl|filmpaatvaers\.grasberger\.dk|index\.php|default\.(html|php)|favicon\.ico|robots\.txt' <<<"$andet" | paste -sd, || true)
+  fejl "FTP-kontoens mappe indeholder $(wc -l <<<"$andet") ukendte navne. Genkendt: ${kendte:-ingen}. Intet er ændret. Brug en FTP-konto, der peger på mappen for filmpaatvaers.grasberger.dk."
 fi
 
 # Upload under et midlertidigt navn og omdøb, så besøgende aldrig får en halv fil.
