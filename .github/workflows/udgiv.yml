@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - index.html
+      - tmdb.php
       - .github/udgiv.sh
       - .github/workflows/udgiv.yml
   workflow_dispatch:
@@ -30,4 +31,5 @@ jobs:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          TMDB_KEY: ${{ secrets.TMDB_KEY }}
           SITE_URL: https://filmpaatvaers.grasberger.dk/

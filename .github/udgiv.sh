@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Lægger index.html på webhotellet via krypteret FTP (FTPS).
-# Rører kun index.html (og den midlertidige index.html.ny) og sletter aldrig andet.
+# Lægger tmdb.php, tmdb-noegle.php og index.html på webhotellet via krypteret FTP (FTPS).
+# Rører kun de filer (og de midlertidige *.ny) og sletter aldrig andet.
 # Repoet er offentligt, så loggen må ikke vise mappens indhold eller loginoplysninger.
 set -euo pipefail
 
@@ -46,17 +46,34 @@ if grep -qx 'index.html' "$tmp/navne"; then
   ftp "ftp://$server/index.html" --output "$tmp/nuvaerende.html" || fejl "Kunne ikke hente den nuværende index.html."
   grep -q '<title>Film på tværs' "$tmp/nuvaerende.html" ||
     fejl "index.html i FTP-kontoens mappe er ikke Film på tværs. Intet er ændret. Brug en FTP-konto, der peger på mappen for filmpaatvaers.grasberger.dk."
-elif andet=$(grep -vxE '\.|\.\.|\.well-known|cgi-bin|\.htaccess|\.user\.ini|php\.ini|[0-9]{3}\.shtml|\.ftpquota|error_log|index\.html\.ny|Filmpaatvaers' "$tmp/navne"); then
+elif andet=$(grep -vxE '\.|\.\.|\.well-known|cgi-bin|\.htaccess|\.user\.ini|php\.ini|[0-9]{3}\.shtml|\.ftpquota|error_log|index\.html\.ny|tmdb(-noegle)?\.php(\.ny)?|Filmpaatvaers' "$tmp/navne"); then
   # Vis kun navne, som er ens på alle webhoteller. Resten tælles bare.
   kendte=$(grep -xE 'public_html|www|mail|etc|logs|tmp|ssl|filmpaatvaers\.grasberger\.dk|index\.php|default\.(html|php)|favicon\.ico|robots\.txt' <<<"$andet" | paste -sd, || true)
   fejl "FTP-kontoens mappe indeholder $(wc -l <<<"$andet") ukendte navne. Genkendt: ${kendte:-ingen}. Intet er ændret. Brug en FTP-konto, der peger på mappen for filmpaatvaers.grasberger.dk."
 fi
 
 # Upload under et midlertidigt navn og omdøb, så besøgende aldrig får en halv fil.
-ftp --upload-file index.html "ftp://$server/index.html.ny" \
-  --quote "-RNFR index.html.ny" --quote "-RNTO index.html" ||
-  fejl "Upload mislykkedes. En eventuel gammel version ligger der stadig."
-echo "index.html er lagt op."
+laeg_op() {
+  ftp --upload-file "$1" "ftp://$server/$2.ny" \
+    --quote "-RNFR $2.ny" --quote "-RNTO $2" ||
+    fejl "Upload af $2 mislykkedes. En eventuel gammel version ligger der stadig."
+  echo "$2 er lagt op."
+}
+
+# Nøglen kontrolleres, før den skrives i en PHP-fil. Filen viser intet, hvis nogen åbner den.
+noegle=$(trim "${TMDB_KEY:-}")
+if [ -n "$noegle" ]; then
+  echo "::add-mask::$noegle"
+  [[ $noegle =~ ^([0-9a-fA-F]{32}|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$ ]] ||
+    fejl "TMDB_KEY ligner ikke en TMDB-nøgle. Brug API Key (32 tegn) eller API Read Access Token (begynder med eyJ)."
+  printf "<?php return '%s';\n" "$noegle" > "$tmp/noegle.php"
+  laeg_op tmdb.php tmdb.php
+  laeg_op "$tmp/noegle.php" tmdb-noegle.php
+else
+  laeg_op tmdb.php tmdb.php
+  echo "::warning::TMDB_KEY mangler, så appen beder stadig om en nøgle i browseren."
+fi
+laeg_op index.html index.html
 
 # Kontrollér, at besøgende får den nye version.
 kode_http=000
@@ -65,6 +82,13 @@ for forsoeg in 1 2 3 4 5; do
     --write-out '%{http_code}' "$SITE_URL?v=$(date +%s)" || true)
   if [ "$kode_http" = 200 ] && cmp -s index.html "$tmp/online.html"; then
     echo "$SITE_URL viser den nye version."
+    tmdb=$(curl --silent --max-time 30 --write-out ' %{http_code}' "${SITE_URL}tmdb.php?path=/configuration" || true)
+    case "$tmdb" in
+      *'"images"'*' 200') echo "tmdb.php får svar fra TMDB." ;;
+      *'noegle mangler'*) echo "tmdb.php kører, men mangler nøglen." ;;
+      *'"fejl"'*' 401') fejl "TMDB afviste TMDB_KEY. Ret den i GitHub." ;;
+      *) echo "::warning::tmdb.php kunne ikke kontrolleres (svar: ${tmdb: -3})." ;;
+    esac
     exit 0
   fi
   [ "$forsoeg" = 5 ] || sleep "${VENT:-10}"

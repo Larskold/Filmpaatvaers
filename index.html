@@ -109,7 +109,7 @@ footer{background:var(--soft);padding-block:20px;font-size:15px}
 <h2>Er abonnementerne det værd?</h2>
 <div id="worth"></div>
 <h2>Flyt til en anden enhed</h2>
-<p>Lister og valg gemmes i denne browser. Kopiér teksten, og indsæt den i appen på den anden enhed. Nøglen er ikke med.</p>
+<p>Lister og valg gemmes i denne browser. Kopiér teksten, og indsæt den i appen på den anden enhed.<span id="keynote"> Nøglen er ikke med.</span></p>
 <textarea id="backup" aria-label="Sikkerhedskopi"></textarea>
 <div class="acts"><button id="export">Hent min kopi</button><button id="import">Indlæs teksten</button><button id="forget">Skift TMDB-nøgle</button></div>
 <p id="bmsg" role="status" class="small"></p>
@@ -137,16 +137,23 @@ let running=0;const queue=[];
 const slot=()=>new Promise(r=>{queue.push(r);pump()});
 const pump=()=>{while(running<8&&queue.length){running++;queue.shift()()}};
 async function api(path,params={},retry=2){
-  const u=new URL(API+path);u.searchParams.set('language','da-DK');
+  const u=server?new URL('tmdb.php',location.href.split(/[?#]/)[0]):new URL(API+path);if(server)u.searchParams.set('path',path);u.searchParams.set('language','da-DK');
   for(const k in params)u.searchParams.set(k,params[k]);
   const o={headers:{accept:'application/json'}};
-  if(key.length>60)o.headers.Authorization='Bearer '+key;else u.searchParams.set('api_key',key);
+  if(!server){if(key.length>60)o.headers.Authorization='Bearer '+key;else u.searchParams.set('api_key',key)}
   await slot();let r;
   try{r=await fetch(u,o)}catch{throw Error('Browseren kunne ikke få forbindelse til TMDB. Er appen åbnet inde i en anden app, så åbn den i Safari eller Chrome i stedet. Ellers tjek netværk og reklameblokering.')}finally{running--;pump()}
   if(r.status===429&&retry){await new Promise(f=>setTimeout(f,1500));return api(path,params,retry-1)}
-  if(r.status===401)throw Error('TMDB afviste nøglen. Skift den under Tjenester.');
+  if(r.status===401)throw Error(server?'TMDB afviste webhotellets nøgle. Ret TMDB_KEY på GitHub, og udgiv igen.':'TMDB afviste nøglen. Skift den under Tjenester.');
   if(!r.ok)throw Error('TMDB svarede med fejl '+r.status+'. Prøv igen om lidt.');
-  return r.json();
+  try{return await r.json()}catch{throw Error('Webstedet svarede ikke som ventet. Genindlæs siden.')}
+}
+// På webhotellet slår tmdb.php op med sin egen nøgle. Findes den ikke, bruger appen nøglen i browseren.
+let server=false;
+async function findServer(){
+  if(!location.protocol.startsWith('http'))return;
+  try{const r=await fetch('tmdb.php?path=/configuration'),d=await r.json();server=r.ok?!!d.images:r.status!==503&&!!d.fejl;save('fpt-server',server)}
+  catch{server=load('fpt-server',false)}
 }
 const cache=new Map();
 function film(id){
@@ -302,10 +309,10 @@ $('keyform').addEventListener('submit',async e=>{e.preventDefault();fail();key=$
   catch(x){key='';fail(x.message.includes('afviste')?'TMDB afviste nøglen. Tjek, at hele nøglen er kopieret med.':x.message)}});
 
 async function show(){
-  const h=location.hash.slice(1),v=key?(['soeg','vilse','iaften','tjenester'].includes(h)?h:'soeg'):'start';
+  const h=location.hash.slice(1),v=key||server?(['soeg','vilse','iaften','tjenester'].includes(h)?h:'soeg'):'start';
   for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!=='v-'+v;
   for(const a of document.querySelectorAll('nav a'))a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
-  fail();
+  fail();$('forget').hidden=server;$('keynote').hidden=server;
   try{
     if(v==='soeg'){$('nosvc').hidden=!!S.mine.length;if($('q').value)search();else if(innerWidth>700)$('q').focus()}
     if(v==='vilse')await drawList();
@@ -313,7 +320,7 @@ async function show(){
     if(v==='tjenester')await Promise.all([drawSvc(),drawWorth()]);
   }catch(x){fail(x.message)}
 }
-addEventListener('hashchange',show);show();
+addEventListener('hashchange',show);findServer().then(show);
 }
 </script>
 </body>

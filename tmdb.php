@@ -1,0 +1,52 @@
+<?php
+// Sender appens opslag videre til TMDB, så nøglen bliver på webhotellet.
+// Nøglen ligger i tmdb-noegle.php, som udgiv.sh laver ud fra secreten TMDB_KEY. Den må aldrig i repoet.
+ini_set('display_errors', '0');
+header('Content-Type: application/json; charset=utf-8');
+header('X-Content-Type-Options: nosniff');
+header('Cache-Control: no-store');
+
+function svar($status, $fejl) {
+    http_response_code($status);
+    echo json_encode(['fejl' => $fejl]);
+    exit;
+}
+
+// Andre websteder må ikke bruge filen fra deres sider.
+$fra = isset($_SERVER['HTTP_SEC_FETCH_SITE']) ? $_SERVER['HTTP_SEC_FETCH_SITE'] : 'same-origin';
+if ($_SERVER['REQUEST_METHOD'] !== 'GET' || !in_array($fra, ['same-origin', 'none'], true)) svar(403, 'afvist');
+
+// $_GET laver punktummer om til understreger, så "vote_count.gte" skal læses direkte.
+$ind = [];
+foreach (explode('&', isset($_SERVER['QUERY_STRING']) ? $_SERVER['QUERY_STRING'] : '') as $del) {
+    $par = explode('=', $del, 2);
+    if (count($par) === 2) $ind[urldecode($par[0])] = urldecode($par[1]);
+}
+
+// Kun de opslag, appen bruger.
+$sti = isset($ind['path']) ? $ind['path'] : '';
+if (!preg_match('~\A/(configuration|search/movie|discover/movie|genre/movie/list|watch/providers/movie|movie/[0-9]{1,9})\z~', $sti)) svar(400, 'ukendt opslag');
+$tilladt = ['language', 'append_to_response', 'query', 'region', 'include_adult', 'watch_region', 'with_watch_providers',
+    'with_watch_monetization_types', 'sort_by', 'vote_count.gte', 'vote_average.gte', 'with_genres', 'with_runtime.lte', 'with_runtime.gte', 'page'];
+$ud = [];
+foreach ($tilladt as $navn) {
+    if (isset($ind[$navn]) && strlen($ind[$navn]) <= 1000) $ud[$navn] = $ind[$navn];
+}
+
+$fil = __DIR__ . '/tmdb-noegle.php';
+$noegle = is_file($fil) ? include $fil : '';
+if (!is_string($noegle) || $noegle === '') svar(503, 'noegle mangler');
+if (!function_exists('curl_init')) svar(500, 'curl mangler i PHP');
+
+$hoved = ['Accept: application/json'];
+if (strlen($noegle) > 60) $hoved[] = 'Authorization: Bearer ' . $noegle;
+else $ud['api_key'] = $noegle;
+
+$c = curl_init('https://api.themoviedb.org/3' . $sti . '?' . http_build_query($ud));
+curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $hoved, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_TIMEOUT => 15]);
+$krop = curl_exec($c);
+$status = (int) curl_getinfo($c, CURLINFO_HTTP_CODE);
+if ($krop === false || $status === 0) svar(502, 'ingen forbindelse til TMDB');
+if ($status !== 200) svar(in_array($status, [401, 404, 429], true) ? $status : 502, 'TMDB svarede ' . $status);
+header('Cache-Control: private, max-age=3600');
+echo $krop;

@@ -2,7 +2,7 @@
 
 Søg efter en film, og se, om den ligger på en af dine streamingtjenester i Danmark.
 
-Appen er én fil, `index.html`. Den kræver en gratis TMDB-nøgle, som indtastes i appen og kun gemmes i browseren. Læg aldrig nøglen i dette repository.
+Appen er én fil, `index.html`. På webhotellet slår `tmdb.php` op hos TMDB med nøglen fra secreten `TMDB_KEY`. Uden den fil beder appen om en nøgle, som kun gemmes i browseren. Læg aldrig nøglen i dette repository.
 
 Data om, hvor film kan ses, kommer fra JustWatch via TMDB.
 This product uses the TMDB API but is not endorsed or certified by TMDB.
