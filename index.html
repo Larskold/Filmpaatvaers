@@ -271,10 +271,10 @@ $('tonight').addEventListener('submit',async e=>{e.preventDefault();fail();
   try{let pick=[];
     if($('t-src').value==='list')pick=shuffle((await getList()).filter(ok));
     else{const all=await services(),ids=all.filter(s=>S.mine.includes(s.name)).flatMap(s=>s.ids);
-      const p={watch_region:'DK',with_watch_providers:ids.join('|'),with_watch_monetization_types:'flatrate|free|ads',sort_by:'popularity.desc','vote_count.gte':100,'vote_average.gte':min,include_adult:false};
+      const p={watch_region:'DK',with_watch_providers:ids.join('|'),with_watch_monetization_types:'flatrate|free|ads',sort_by:'popularity.desc','vote_count.gte':100,'vote_average.gte':min,'with_runtime.gte':40,include_adult:false};
       const gs=[g,type==='kids'&&FAMILY].filter(Boolean);if(gs.length)p.with_genres=[...new Set(gs)].join(',');
       if(age){p.certification_country='DK';p[age==='15'?'certification':'certification.lte']=age}
-      if(len){p['with_runtime.lte']=len;p['with_runtime.gte']=40}
+      if(len)p['with_runtime.lte']=len;
       const first=await api('/discover/movie',p),n=Math.min(first.total_pages,15);
       // TMDB's filter er løst, så hver film tjekkes mod dine tjenester, før den vises
       for(const pg of shuffle([...Array(n).keys()]).slice(0,5)){
