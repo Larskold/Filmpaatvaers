@@ -148,6 +148,12 @@ function handling($ind) {
     $vaert = $mig === $a['vaert'];
     $film = is_int($ind['film'] ?? null) ? $ind['film'] : 0;
 
+    if ($hvad === 'slet') {
+        if (!$vaert) fejl('Kun værten kan slette filmaftenen for alle.', 403);
+        if (!unlink($fil)) fejl('Filmaftenen kunne ikke slettes. Prøv igen.', 500);
+        ud(['slettet' => true]);
+        return;
+    }
     if ($hvad === 'hent') {
         if (($ind['v'] ?? 0) === $a['v']) { ud(['uaendret' => true]); return; }
     } else {

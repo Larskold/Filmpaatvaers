@@ -96,6 +96,10 @@ footer{font-size:13px;padding-block:14px}
 #v-filmaften .film .acts{margin-top:6px}.who{margin-bottom:8px;gap:2px 14px;font-size:14px}
 #fa-ctl{position:sticky;bottom:calc(58px + env(safe-area-inset-bottom));z-index:3;background:var(--bg);border-top:1px solid var(--line);margin:0 -16px!important;padding:8px 16px;font-size:14px}
 #fa-ctl button{flex:1 1 auto}
+.tilbage{border:0;background:none;color:var(--act);padding:0;margin:-6px 0 2px}
+.aften{display:flex;align-items:center;border-bottom:1px solid var(--line)}.aften [data-night]{flex:1;border:0;background:none;text-align:left;padding:10px 0;font-weight:400}.aften b,.aften span{display:block}.aften b{font-size:17px}.aften span{font-size:14px}
+.aften [data-slet]{border:0;background:none;color:var(--dim);width:44px;padding:10px;margin-right:-10px}#fa-mine:not(:empty){margin-bottom:30px}#fa-ok:empty{display:none}
+#spoerg{border:0;border-radius:16px;padding:20px;width:min(360px,calc(100% - 32px));background:var(--soft);color:var(--ink)}#spoerg::backdrop{background:#0009}#spoerg .acts button{flex:1 1 auto}
 .knap{display:inline-flex;align-items:center;min-height:44px;padding:6px 12px;border-radius:10px;font-size:15px;font-weight:600;text-decoration:none;background:var(--act);color:var(--actink)}
 #sheet{border:0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));margin:auto auto 0;width:100%;max-width:560px;max-height:82dvh;overflow:auto;border-radius:16px 16px 0 0;background:var(--bg);color:var(--ink)}
 #sheet::backdrop{background:#041a1acc}#sheet .film{display:block;border:0}.shead{display:grid;grid-template-columns:84px 1fr 44px;gap:12px;margin-bottom:12px}.shead .poster{width:84px}.shead h3{font-size:20px}.shead .x{border:0;background:none;padding:10px}
@@ -195,18 +199,21 @@ input,select,button{border-width:1px;border-color:#8a4a5b;background:#30101c}but
 
 <section id="v-filmaften" hidden>
 <div id="fa-start" hidden>
+<p id="fa-ok" role="status" class="small"></p>
+<div id="fa-mine"></div>
 <h2>Hold filmaften</h2>
 <p>Alle foreslår film fra deres egen telefon. Når forslagene er inde, giver I hinandens film op til 5 point. Højeste gennemsnit vinder.</p>
 <form id="fa-new" class="row"><label style="flex:1 1 220px">Navn på aftenen<input id="fa-title" maxlength="60" required placeholder="Fredagsfilm"></label><label style="flex:1 1 160px">Dit navn<input id="fa-host" maxlength="30" required autocomplete="given-name"></label><label>Film per person<select id="fa-max"><option value="1">Højst 1</option><option value="2">Højst 2</option><option value="3" selected>Højst 3</option><option value="4">Højst 4</option><option value="5">Højst 5</option></select></label><button class="main">Opret filmaften</button></form>
-<div id="fa-mine"></div>
 </div>
 <div id="fa-join" hidden>
+<button class="tilbage">‹ Alle filmaftener</button>
 <h2 id="fa-jointitle"></h2><p id="fa-jointext"></p>
 <form id="fa-joinform" class="row"><label style="flex:1 1 200px">Dit navn<input id="fa-name" maxlength="30" required autocomplete="given-name"></label><button class="main">Deltag</button></form>
 </div>
 <div id="fa-night" hidden>
+<button class="tilbage">‹ Alle filmaftener</button>
 <h2 id="fa-h"></h2><p id="fa-step"></p>
-<div class="acts" style="margin-bottom:14px"><a id="fa-sms" class="knap" href="sms:">Del via sms</a><button id="fa-share">Del link</button><button id="fa-leave">Alle mine filmaftener</button></div>
+<div class="acts" style="margin-bottom:14px"><a id="fa-sms" class="knap" href="sms:">Del via sms</a><button id="fa-share">Del link</button><button id="fa-slet"></button></div>
 <p id="fa-msg" role="status" class="small"></p>
 <ul id="fa-who" class="who"></ul>
 <div id="fa-add"><label for="fa-q" style="font-weight:600">Foreslå en film</label><input id="fa-q" type="search" autocomplete="off" placeholder="Skriv en titel" style="width:100%"><div id="fa-res" aria-live="polite"></div></div>
@@ -232,6 +239,7 @@ input,select,button{border-width:1px;border-color:#8a4a5b;background:#30101c}but
 <div class="acts"><button id="hent-ja" class="main">Hent til denne enhed</button><button id="hent-nej">Nej tak</button></div>
 </section>
 </main>
+<dialog id="spoerg" aria-labelledby="sp-h"><h2 id="sp-h"></h2><p id="sp-p"></p><div class="acts"><button id="sp-ja" class="main"></button><button id="sp-nej">Behold den</button></div></dialog>
 <dialog id="sheet" aria-label="Om filmen"></dialog>
 <footer><div class="wrap"><p>Oplysninger om, hvor film kan ses, kommer fra <a href="https://www.justwatch.com/dk" target="_blank" rel="noopener">JustWatch</a> via <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a> og gælder Danmark. Der kan være fejl og forsinkelser.</p><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p></div></footer>
 
@@ -490,12 +498,14 @@ async function fa(handling,extra={},retry=2){
 }
 const act=(h,x={})=>{const m=mine(),id=night;return fa(h,{aften:id,mig:m.mig,token:m.token,...x}).then(d=>{if(id===night&&d.data&&(!N||d.data.v>=N.v)){if(N&&N.fase!==d.data.fase)$('fa-msg').textContent='';N=d.data;drawNight()}})};
 const nightUrl=id=>location.href.split(/[?#]/)[0]+(id?'?aften='+id:'')+'#filmaften';
-function setNight(id){night=id;N=null;history.replaceState(null,'',nightUrl(id));$('fa-q').value='';$('fa-res').innerHTML='';$('fa-msg').textContent=''}
+function setNight(id){night=id;N=null;history.replaceState(null,'',nightUrl(id));$('fa-q').value='';$('fa-res').innerHTML='';$('fa-msg').textContent=$('fa-ok').textContent=''}
 function joined(d,title){me[d.aften]={mig:d.mig,token:d.token,titel:title,at:Date.now()};save('fpt-aftener',me);setNight(d.aften);N=d.data;openNight()}
+const glem=id=>{delete me[id];save('fpt-aftener',me)};
 function stopPoll(){clearTimeout(poll);poll=0}
 function nextPoll(){stopPoll();poll=setTimeout(async()=>{
+  const id=night;
   if(!document.hidden&&mine())try{await act('hent',{v:N?.v||0});if(pollErr>=3)fail();pollErr=0}
-  catch(x){if(x.status===404||x.status===403){fail(x.message);return}if(++pollErr===3)fail('Siden kan ikke hente nyt lige nu. '+x.message)}
+  catch(x){if(id!==night)return;if(x.status===404){glem(id);setNight(null);await openNight();scrollTo(0,0);fail('Værten har slettet filmaftenen.');return}if(x.status===403){fail(x.message);return}if(++pollErr===3)fail('Siden kan ikke hente nyt lige nu. '+x.message)}
   if(location.hash==='#filmaften')nextPoll()},pollErr>=3?30000:8000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&location.hash==='#filmaften'&&mine())act('hent',{v:N?.v||0}).catch(()=>{})});
 const part=p=>['start','join','night'].forEach(x=>$('fa-'+x).hidden=x!==p);
@@ -503,14 +513,14 @@ async function openNight(){
   stopPoll();
   if(!server){part('');throw Error('Filmaften virker kun på filmpaatvaers.grasberger.dk.')}
   if(!night){part('start');const l=Object.entries(me).sort((a,b)=>b[1].at-a[1].at);
-    $('fa-mine').innerHTML=l.length?'<h3 style="margin-top:28px">Dine filmaftener</h3><div class="acts">'+l.map(([id,x])=>`<button data-night="${esc(id)}">${esc(x.titel)}</button>`).join('')+'</div>':'';return}
-  if(!mine()){part('');const id=night,d=await fa('info',{aften:id});if(id!==night)return;
+    $('fa-mine').innerHTML=l.length?'<h2>Dine filmaftener</h2>'+l.map(([id,x])=>`<div class="aften"><button data-night="${esc(id)}"><b>${esc(x.titel)}</b><span class="dim">${x.mig==='d1'?'Oprettet af dig':'Du deltager'}, ${new Date(x.at).toLocaleDateString('da-DK',{day:'numeric',month:'long'})}</span></button><button data-slet="${esc(id)}" aria-label="${x.mig==='d1'?'Slet':'Fjern'} ${esc(x.titel)}">${I('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>')}</button></div>`).join(''):'';return}
+  if(!mine()){part('');const id=night,d=await fa('info',{aften:id}).catch(async x=>{if(x.status===404&&id===night){setNight(null);await openNight()}throw x});if(id!==night)return;
     $('fa-jointitle').textContent=d.navn;$('fa-joinform').hidden=d.fase==='slut';
     $('fa-jointext').textContent=d.fase==='slut'?'Afstemningen er slut.':(d.deltagere===1?'1 er':d.deltagere+' er')+' med indtil nu. '+(d.fase==='stem'?'Der er lukket for forslag, men du kan stadig stemme.':'Skriv dit navn for at foreslå film og stemme.');
     part('join');return}
   part('night');
   try{if(N)drawNight();else{$('fa-films').innerHTML='';await act('hent')}}
-  catch(x){if(x.status===404){delete me[night];save('fpt-aftener',me);setNight(null);await openNight()}throw x}
+  catch(x){if(x.status===404){glem(night);setNight(null);await openNight()}throw x}
   nextPoll();
 }
 // Spilletid, aldersgrænse og tjenester hentes samlet for alle aftenens film
@@ -523,7 +533,7 @@ function practical(f){if(!f)return'';const m=mineOf(f);
 const num=x=>String(x).replace('.',',');
 function drawNight(){
   const focus=document.activeElement?.id,f=N.film,done=N.deltagere.filter(d=>d.faerdig).length,all=N.deltagere.length,i=N.deltagere.find(d=>d.mig),phase=N.fase;
-  $('fa-h').textContent=N.navn;$('fa-sms').hidden=phase==='slut';$('fa-sms').href='sms:?&body='+encodeURIComponent(invitation()+'\n'+nightUrl(night));
+  $('fa-slet').textContent=N.vaert?'Slet filmaften':'Fjern fra min liste';$('fa-h').textContent=N.navn;$('fa-sms').hidden=phase==='slut';$('fa-sms').href='sms:?&body='+encodeURIComponent(invitation()+'\n'+nightUrl(night));
   const own=f.filter(x=>x.min).length,left=N.maks-own,miss=phase==='stem'?f.filter(x=>!x.min&&!x.veto&&x.mine===null).length:0,veto=f.some(x=>x.veto);
   loadInfo();
   $('fa-step').textContent=phase==='forslag'?`${left>0?`Du kan foreslå ${left} film${own?' mere':''}.`:'Du har brugt alle dine forslag.'} ${N.vaert?'Du starter':'Værten starter'} afstemningen, når alle er færdige.`:phase==='stem'?`Giv de andres film 0 til 5 point. Du har også ét veto til en film, du slet ikke vil se. Resultatet kommer, når alle har stemt, og ingen kan se dine point.`:'Afstemningen er slut. Højeste gennemsnit vinder.';
@@ -549,8 +559,20 @@ function drawNight(){
 const guard=async(el,fn)=>{fail();if(el)el.disabled=true;try{await fn()}catch(x){fail(x.message);$('err').scrollIntoView({block:'nearest'})}if(el)el.disabled=false};
 $('fa-new').addEventListener('submit',e=>{e.preventDefault();guard(e.submitter,async()=>{const t=$('fa-title').value;joined(await fa('opret',{navn:t,deltager:$('fa-host').value,maks:+$('fa-max').value},0),t);e.target.reset()})});
 $('fa-joinform').addEventListener('submit',e=>{e.preventDefault();guard(e.submitter,async()=>{joined(await fa('deltag',{aften:night,deltager:$('fa-name').value},0),$('fa-jointitle').textContent)})});
-$('fa-mine').addEventListener('click',e=>{const b=e.target.closest('[data-night]');if(b){setNight(b.dataset.night);guard(null,openNight)}});
-$('fa-leave').onclick=()=>{setNight(null);guard(null,openNight)};
+$('fa-mine').addEventListener('click',e=>{const b=e.target.closest('[data-night]'),x=e.target.closest('[data-slet]');if(b){setNight(b.dataset.night);scrollTo(0,0);guard(null,openNight)}if(x)spoergSlet(x.dataset.slet)});
+// Værten sletter aftenen for alle. En deltager fjerner den kun fra sin egen liste.
+let sletId=null;
+function spoergSlet(id){const x=me[id];if(!x)return;sletId=id;const v=x.mig==='d1';
+  $('sp-h').textContent=v?`Slet “${x.titel}”?`:`Fjern “${x.titel}” fra din liste?`;
+  $('sp-p').textContent=v?'Filmaftenen forsvinder for alle, der er med. Det kan ikke fortrydes.':'De andre kan stadig se den, og dine forslag bliver stående.';
+  $('sp-ja').textContent=v?'Slet filmaften':'Fjern fra min liste';$('spoerg').showModal()}
+$('sp-nej').onclick=()=>$('spoerg').close();
+$('sp-ja').onclick=()=>guard($('sp-ja'),async()=>{const id=sletId,x=me[id];$('spoerg').close();if(!x)return;
+  if(x.mig==='d1')await fa('slet',{aften:id,mig:x.mig,token:x.token}).catch(e=>{if(e.status!==404)throw e});
+  glem(id);if(night===id)setNight(null);await openNight();scrollTo(0,0);$('fa-ok').textContent=x.mig==='d1'?`“${x.titel}” er slettet.`:`“${x.titel}” er fjernet fra din liste.`});
+$('fa-slet').onclick=()=>spoergSlet(night);
+const forlad=()=>{setNight(null);scrollTo(0,0);guard(null,openNight)};
+for(const b of document.querySelectorAll('.tilbage'))b.onclick=forlad;
 // Invitationen følger aftenens fase og loftet over film per person
 const invitation=()=>N.fase==='stem'?`Du er inviteret til filmaftenen “${N.navn}”. Der er lukket for forslag, men du kan stemme om filmene her:`
   :`Du er inviteret til filmaftenen “${N.navn}”. Foreslå ${N.maks===1?'1 film':'op til '+N.maks+' film'} på linket. Når alle deltagere har meldt deres forslag ind, kan du stemme samme sted:`;
@@ -589,12 +611,15 @@ async function show(){
     if(v==='hent'){pakke=pakUd(h.slice(5));drawHent()}
     if(v==='vilse')await drawList();
     if(v==='iaften')await genres();
-    if(v==='filmaften')await openNight();else stopPoll();
+    if(v==='filmaften'){const u=new URLSearchParams(location.search).get('aften');if(u!==night){night=u;N=null}await openNight()}else stopPoll();
     if(v==='tjenester')await drawSvc();
   }catch(x){fail(x.message)}
 }
 // Tryk på den valgte menu går til toppen, og en ny side begynder øverst
-document.querySelector('nav').addEventListener('click',e=>{const a=e.target.closest('a');if(a?.hasAttribute('aria-current')){e.preventDefault();scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}});
+document.querySelector('nav').addEventListener('click',e=>{const a=e.target.closest('a');
+  // Menuen Filmaften viser altid oversigten, så man aldrig sidder fast i en bestemt aften
+  if(a?.hash==='#filmaften'&&night){e.preventDefault();history.pushState(null,'',nightUrl(null));setNight(null);scrollTo(0,0);show();return}
+  if(a?.hasAttribute('aria-current')){e.preventDefault();scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}});
 const mark=()=>document.querySelectorAll('#tonight select').forEach(x=>x.classList.toggle('on',x.value!==(x.id==='t-src'?'all':x.id==='t-min'?'0':'')));
 $('tonight').addEventListener('change',mark);mark();
 addEventListener('hashchange',()=>{scrollTo(0,0);show()});findServer().then(show);
