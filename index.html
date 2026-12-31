@@ -58,7 +58,7 @@ a{color:inherit;text-underline-offset:3px}
 .points span{display:grid;place-items:center;height:46px;border:2px solid var(--line);border-radius:10px;font-weight:700}
 .points input:checked+span{background:var(--have);color:var(--haveink);border-color:var(--have)}.points input:focus-visible+span{outline:3px solid var(--act);outline-offset:2px}
 .acts button[aria-pressed=true]{background:var(--pink);color:var(--pinkink);border-color:var(--pink)}
-.who{list-style:none;padding:0;margin:0 0 14px;display:flex;flex-wrap:wrap;gap:6px 18px}
+.who{list-style:none;padding:0;margin:0 0 14px;display:flex;flex-wrap:wrap;gap:8px}
 @media(max-width:480px){nav{gap:0}nav a{padding:12px 7px;font-size:15px}.film{grid-template-columns:76px 1fr;gap:12px}.poster{width:76px}.verdict.have{font-size:18px}}
 /* Bundmenu og kompakte film */
 .wrap{padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
@@ -72,7 +72,7 @@ nav a,nav a[aria-current]{flex:1 1 0;max-width:120px;color:var(--dim);background
 nav a[aria-current]{color:var(--ink);font-weight:700}nav a svg{padding:3px 14px;width:52px;height:28px;border-radius:14px}nav a[aria-current] svg{background:var(--have);color:var(--haveink)}
 main{padding-block:10px 24px}h2{font-size:20px;margin:2px 0 4px}main section h2~h2{margin-top:28px}h3{font-size:16px}p{margin:0 0 8px}.small{font-size:14px}
 input,select{font-size:16px;min-height:44px}button{min-height:44px}
-label[for=q],label[for=fa-q]{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+label[for=q]{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 #q{font-size:17px;min-height:46px;position:sticky;top:8px;z-index:4;box-shadow:0 0 0 9px var(--bg)}
 .film{display:flex;align-items:start;gap:0;padding:0;border-bottom:1px solid var(--line)}
 .film details{flex:1}.film summary{display:grid;grid-template-columns:48px 1fr;gap:12px;padding:9px 0;list-style:none;cursor:pointer;align-items:center}summary::-webkit-details-marker{display:none}
@@ -91,10 +91,18 @@ label[for=q],label[for=fa-q]{position:absolute;clip-path:inset(50%);width:1px;he
 .svc img{width:26px;height:26px;border-radius:6px}#sfilter{width:100%}
 #v-filmaften #fa-films .film:last-child{border:0}#v-filmaften .film{display:grid;grid-template-columns:48px 1fr;gap:12px;padding:10px 0}#v-filmaften .poster{width:48px}
 .points{margin-top:6px}.points legend{position:absolute;clip-path:inset(50%)}.points span{height:44px;border-width:1px}.points label{max-width:none}
-#v-filmaften .film .acts{margin-top:6px}.who{margin-bottom:8px;gap:2px 14px;font-size:14px}
-#fa-ctl{position:sticky;bottom:calc(58px + env(safe-area-inset-bottom));z-index:3;background:var(--bg);border-top:1px solid var(--line);margin:0 -16px!important;padding:8px 16px;font-size:14px}
+#v-filmaften .film .acts{margin-top:8px}#v-filmaften .verdict{display:table;margin:8px 0 4px}
+#fa-ctl{position:sticky;bottom:calc(58px + env(safe-area-inset-bottom));z-index:3;background:var(--bg);border-top:1px solid var(--line);margin:28px -18px 0;padding:10px 18px;font-size:14px}#fa-ctl:empty{display:none}
 #fa-ctl button{flex:1 1 auto}
-.tilbage{border:0;background:none;color:var(--act);padding:0;margin:-6px 0 2px}
+.tilbage{border:0;background:none;color:var(--act);padding:0}
+.fa-top{display:flex;justify-content:space-between;gap:12px;margin-top:-8px}#fa-slet{border:0;background:none;color:var(--dim);font-weight:500;font-size:15px;padding:0}
+#fa-night:not([hidden]){display:flex;flex-direction:column}#fa-night[data-fase=stem] #fa-folk,#fa-night[data-fase=slut] #fa-folk{order:1}#fa-night #fa-ctl{order:2}
+#fa-trin{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0;margin:8px 0 0;font-size:14px;color:var(--dim)}#fa-trin li{border-top:4px solid var(--line);padding-top:6px}#fa-trin .naaet{border-color:var(--act)}#fa-trin [aria-current]{color:var(--ink);font-weight:700}
+.afsnit{margin-top:28px}.afsnit>h3{font-size:24px;line-height:1.1;margin:0 0 10px}#fa-left{margin:-4px 0 10px;font-size:15px}#fa-q{width:100%}#fa-res{margin-top:8px}#fa-res:empty{display:none}#fa-films>p{margin:0}#fa-films .film:first-child{padding-top:2px!important}
+.who li{background:var(--soft);border-radius:18px;padding:6px 13px;font-weight:600;font-size:15px}.who span{font-weight:400;color:var(--dim);margin-left:6px}.who .ok{background:var(--have);color:var(--haveink)}.who .ok span{color:inherit}
+.del{margin:0;display:grid;grid-template-columns:1fr 1fr}.del>*{justify-content:center}.del>:only-child,.del>[hidden]+*{grid-column:1/-1}#fa-msg{margin:10px 0 0}#fa-msg:empty{display:none}
+#v-filmaften .film:has(>.vaek),#v-filmaften .film:has(>.valg){grid-template-columns:48px 1fr auto}.vaek{border:0;background:none;color:var(--dim);width:44px;padding:10px;margin-right:-10px}.valg{font-size:15px;padding:6px 12px;align-self:center}
+#fa-new{display:grid;grid-template-columns:1fr 1fr;gap:16px 10px;margin-top:16px}#fa-new label{display:grid;gap:6px;font-size:15px;font-weight:600}#fa-new .bred,#fa-new button{grid-column:1/-1}#fa-new button{min-height:48px}
 .aften{display:flex;align-items:center;border-bottom:1px solid var(--line)}.aften [data-night]{flex:1;border:0;background:none;text-align:left;padding:10px 0;font-weight:400}.aften b,.aften span{display:block}.aften b{font-size:17px}.aften span{font-size:14px}
 .aften [data-slet]{border:0;background:none;color:var(--dim);width:44px;padding:10px;margin-right:-10px}#fa-mine:not(:empty){margin-bottom:30px}#fa-ok:empty{display:none}
 #spoerg{border:0;border-radius:16px;padding:20px;width:min(360px,calc(100% - 32px));background:var(--soft);color:var(--ink)}#spoerg::backdrop{background:#0009}#spoerg .acts button{flex:1 1 auto}
@@ -143,7 +151,7 @@ footer{font-size:11px;line-height:1.4;color:var(--dim);padding-block:4px 10px}fo
 header{background:repeating-linear-gradient(90deg,#5c0a20 0,#8d1838 16px,#a32345 24px,#7a1130 36px,#5c0a20 46px);position:relative}
 header::after{content:"";position:absolute;inset:auto 0 0;height:7px;background:repeating-linear-gradient(90deg,#c9566a 0 3px,#7d1230 3px 5px)}
 header .wrap{padding-bottom:26px;position:relative}
-#pt,h2{font-family:"Big Shoulders Display",Figtree,sans-serif;font-weight:800;letter-spacing:0}#pt{font-size:52px;line-height:.95;text-shadow:0 2px 12px #3a0413}#ps,.brand{text-shadow:0 1px 8px #3a0413}h2,#home h2{font-size:28px;line-height:1.05}#home h2 a{font-family:Figtree}
+#pt,h2,.afsnit>h3{font-family:"Big Shoulders Display",Figtree,sans-serif;font-weight:800;letter-spacing:0}#pt{font-size:52px;line-height:.95;overflow-wrap:anywhere;text-shadow:0 2px 12px #3a0413}#ps,.brand{text-shadow:0 1px 8px #3a0413}h2,#home h2{font-size:28px;line-height:1.05}#home h2 a{font-family:Figtree}
 nav{background:#1a060e}nav a[aria-current],nav a[aria-current] svg{color:var(--act);background:none}
 #visning button{color:#e9b3b8}#visning button[aria-pressed=true]{color:#fff}
 input,select,button{border-width:1px;border-color:#8a4a5b;background:#30101c}button.main{border:0}
@@ -199,9 +207,9 @@ input,select,button{border-width:1px;border-color:#8a4a5b;background:#30101c}but
 <div id="fa-start" hidden>
 <p id="fa-ok" role="status" class="small"></p>
 <div id="fa-mine"></div>
-<h2>Hold filmaften</h2>
+<h2>Ny filmaften</h2>
 <p>Alle foreslår film fra deres egen telefon. Når forslagene er inde, giver I hinandens film op til 5 point. Højeste gennemsnit vinder.</p>
-<form id="fa-new" class="row"><label style="flex:1 1 220px">Navn på aftenen<input id="fa-title" maxlength="60" required placeholder="Fredagsfilm"></label><label style="flex:1 1 160px">Dit navn<input id="fa-host" maxlength="30" required autocomplete="given-name"></label><label>Film per person<select id="fa-max"><option value="1">Højst 1</option><option value="2">Højst 2</option><option value="3" selected>Højst 3</option><option value="4">Højst 4</option><option value="5">Højst 5</option></select></label><button class="main">Opret filmaften</button></form>
+<form id="fa-new"><label class="bred">Navn på aftenen<input id="fa-title" maxlength="60" required placeholder="Fredagsfilm"></label><label>Dit navn<input id="fa-host" maxlength="30" required autocomplete="given-name"></label><label>Film per person<select id="fa-max"><option value="1">Højst 1</option><option value="2">Højst 2</option><option value="3" selected>Højst 3</option><option value="4">Højst 4</option><option value="5">Højst 5</option></select></label><button class="main">Opret filmaften</button></form>
 </div>
 <div id="fa-join" hidden>
 <button class="tilbage">‹ Alle filmaftener</button>
@@ -209,14 +217,14 @@ input,select,button{border-width:1px;border-color:#8a4a5b;background:#30101c}but
 <form id="fa-joinform" class="row"><label style="flex:1 1 200px">Dit navn<input id="fa-name" maxlength="30" required autocomplete="given-name"></label><button class="main">Deltag</button></form>
 </div>
 <div id="fa-night" hidden>
-<button class="tilbage">‹ Alle filmaftener</button>
-<h2 id="fa-h"></h2><p id="fa-step"></p>
-<div class="acts" style="margin-bottom:14px"><a id="fa-sms" class="knap" href="sms:">Del via sms</a><button id="fa-share">Del link</button><button id="fa-slet"></button></div>
-<p id="fa-msg" role="status" class="small"></p>
-<ul id="fa-who" class="who"></ul>
-<div id="fa-add"><label for="fa-q" style="font-weight:600">Foreslå en film</label><input id="fa-q" type="search" autocomplete="off" placeholder="Skriv en titel" style="width:100%"><div id="fa-res" aria-live="polite"></div></div>
-<h3 id="fa-filmhead" style="margin-top:22px"></h3><div id="fa-films"></div>
-<div id="fa-ctl" class="acts" style="margin-top:20px"></div>
+<div class="fa-top"><button class="tilbage">‹ Alle filmaftener</button><button id="fa-slet"></button></div>
+<ol id="fa-trin" aria-label="Aftenens forløb"><li>Forslag</li><li>Afstemning</li><li>Resultat</li></ol>
+<div id="fa-folk" class="afsnit"><h3>Deltagere</h3><ul id="fa-who" class="who"></ul>
+<div class="acts del"><a id="fa-sms" class="knap" href="sms:">Del via sms</a><button id="fa-share">Del link</button></div>
+<p id="fa-msg" role="status" class="small"></p></div>
+<div id="fa-add" class="afsnit"><h3><label for="fa-q">Foreslå en film</label></h3><p id="fa-left" class="dim"></p><input id="fa-q" type="search" autocomplete="off" placeholder="Skriv en titel"><div id="fa-res" aria-live="polite"></div></div>
+<div id="fa-liste" class="afsnit"><h3 id="fa-filmhead"></h3><div id="fa-films"></div></div>
+<div id="fa-ctl" class="acts"></div>
 </div>
 </section>
 
@@ -508,7 +516,7 @@ function nextPoll(){stopPoll();poll=setTimeout(async()=>{
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&location.hash==='#filmaften'&&mine())act('hent',{v:N?.v||0}).catch(()=>{})});
 const part=p=>['start','join','night'].forEach(x=>$('fa-'+x).hidden=x!==p);
 async function openNight(){
-  stopPoll();
+  stopPoll();if(location.hash==='#filmaften')setTop(...TOPS.filmaften());
   if(!server){part('');throw Error('Filmaften virker kun på filmpaatvaers.grasberger.dk.')}
   if(!night){part('start');const l=Object.entries(me).sort((a,b)=>b[1].at-a[1].at);
     $('fa-mine').innerHTML=l.length?'<h2>Dine filmaftener</h2>'+l.map(([id,x])=>`<div class="aften"><button data-night="${esc(id)}"><b>${esc(x.titel)}</b><span class="dim">${x.mig==='d1'?'Oprettet af dig':'Du deltager'}, ${new Date(x.at).toLocaleDateString('da-DK',{day:'numeric',month:'long'})}</span></button><button data-slet="${esc(id)}" aria-label="${x.mig==='d1'?'Slet':'Fjern'} ${esc(x.titel)}">${I('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>')}</button></div>`).join(''):'';return}
@@ -525,32 +533,32 @@ async function openNight(){
 const info=new Map(),asked=new Set();
 function loadInfo(){const ids=N.film.map(f=>f.id).filter(id=>!asked.has(id));if(!ids.length)return;ids.forEach(id=>asked.add(id));
   films(ids).then(fs=>{fs.forEach(f=>info.set(f.id,f));if(N)drawNight()}).catch(()=>{})}
-function practical(f){if(!f)return'';const m=mineOf(f);
-  return `<p class="dim small">${f.run?Math.floor(f.run/60)+' t '+f.run%60+' min, '+ageText(f.age).replace(/^./,c=>c.toLowerCase()):ageText(f.age)}</p><p class="small">${
-    m.length?`<strong>Du har den på ${esc(og(m))}.</strong>`:f.flat.length?`Kan ses på ${esc(og(f.flat))}.`:f.rent.length?'Kan kun lejes eller købes.':'Ingen kendt streaming i Danmark.'}</p>`}
 const num=x=>String(x).replace('.',',');
 function drawNight(){
   const focus=document.activeElement?.id,f=N.film,done=N.deltagere.filter(d=>d.faerdig).length,all=N.deltagere.length,i=N.deltagere.find(d=>d.mig),phase=N.fase;
-  $('fa-slet').textContent=N.vaert?'Slet filmaften':'Fjern fra min liste';$('fa-h').textContent=N.navn;$('fa-sms').hidden=phase==='slut';$('fa-sms').href='sms:?&body='+encodeURIComponent(invitation()+'\n'+nightUrl(night));
+  $('fa-night').dataset.fase=phase;$('fa-slet').textContent=N.vaert?'Slet filmaften':'Fjern fra min liste';
+  [...$('fa-trin').children].forEach((x,n)=>{const nu=['forslag','stem','slut'].indexOf(phase);x.className=n<=nu?'naaet':'';n===nu?x.setAttribute('aria-current','step'):x.removeAttribute('aria-current')});
+  $('fa-sms').hidden=phase==='slut';$('fa-sms').href='sms:?&body='+encodeURIComponent(invitation()+'\n'+nightUrl(night));
   const own=f.filter(x=>x.min).length,left=N.maks-own,miss=phase==='stem'?f.filter(x=>!x.min&&!x.veto&&x.mine===null).length:0,veto=f.some(x=>x.veto);
   loadInfo();
-  $('fa-step').textContent=phase==='forslag'?`${left>0?`Du kan foreslå ${left} film${own?' mere':''}.`:'Du har brugt alle dine forslag.'} ${N.vaert?'Du starter':'Værten starter'} afstemningen, når alle er færdige.`:phase==='stem'?`Giv de andres film 0 til 5 point. Du har også ét veto til en film, du slet ikke vil se. Resultatet kommer, når alle har stemt, og ingen kan se dine point.`:'Afstemningen er slut. Højeste gennemsnit vinder.';
-  $('fa-who').innerHTML=N.deltagere.map(d=>`<li>${esc(d.navn)}${d.mig?' (dig)':''}${phase==='slut'?'':d.faerdig?' <strong>er færdig</strong>':' <span class="dim">er i gang</span>'}</li>`).join('');
-  $('fa-add').hidden=phase!=='forslag'||left<=0;
-  $('fa-filmhead').textContent=phase==='slut'?'Resultat':f.length?`${f.length} film foreslået`:'Ingen forslag endnu';
+  if(location.hash==='#filmaften')setTop(N.navn,phase==='forslag'?(N.vaert?(all===1?'Invitér de andre, og foreslå dine egne film.':'Start afstemningen, når alle har foreslået.'):'Foreslå dine film. Værten starter afstemningen, når alle er færdige.'):phase==='stem'?'Giv de andres film 0 til 5 point. Ingen kan se dine point. Du har også ét veto til en film, du slet ikke vil se.':'Afstemningen er slut. Højeste gennemsnit vinder.');
+  $('fa-who').innerHTML=N.deltagere.map(d=>`<li${d.faerdig&&phase!=='slut'?' class="ok"':''}>${esc(d.navn)}${d.mig?' (dig)':''}${phase==='slut'?'':`<span>${d.faerdig?'færdig':'i gang'}</span>`}</li>`).join('');
+  $('fa-add').hidden=phase!=='forslag';$('fa-q').hidden=$('fa-res').hidden=left<=0;
+  $('fa-left').textContent=left>0?`Du har ${left} af ${N.maks} forslag tilbage.`:`Du har brugt ${N.maks===1?'dit forslag':'alle '+N.maks+' forslag'}. Fjern en film, hvis du vil foreslå en anden.`;
+  $('fa-filmhead').textContent=phase==='slut'?'Resultat':phase==='stem'?'Giv point':'Foreslåede film'+(f.length?` (${f.length})`:'');
   const allVeto=phase==='slut'&&f.length&&f.every(x=>x.vetoer);
   const result=x=>`<div class="verdict${x.vinder?' have':''}">${x.snit===null?(x.vinder?'Vinder uden stemmer':'Ingen stemmer'):(x.vinder?'Vinder med ':'')+num(x.snit)+' i gennemsnit'}</div><p class="small">${[
     x.antal?`${x.antal} ${x.antal===1?'stemme':'stemmer'}.`:'',x.vetoer?(x.vetoer===1?'Fik veto.':`Fik ${x.vetoer} vetoer.`):'',x.lige?(x.vinder?'Stod lige med andre og vandt lodtrækningen.':'Stod lige med vinderen, men tabte lodtrækningen.'):'',
     x.vinder&&allVeto?'Alle film fik veto, så den med færrest vetoer og højest gennemsnit vandt.':''].filter(Boolean).join(' ')}</p>`;
   $('fa-films').innerHTML=f.map(x=>`<article class="film">${x.poster?`<img class="poster" alt="" src="${IMG}w154${esc(x.poster)}">`:'<div class="poster"></div>'}<div><h3>${esc(x.titel)}</h3>
-  <p class="dim small">${x.aar?esc(x.aar)+', f':'F'}oreslået af ${x.min?'dig':esc(x.af)}</p>${practical(info.get(x.id))}${
+  <p class="dim">${esc(info.has(x.id)?meta(info.get(x.id)):x.aar)}</p><p class="dim">Foreslået af ${x.min?'dig':esc(x.af)}</p>${info.has(x.id)?chip(info.get(x.id),false):''}${
   phase==='slut'?result(x):
   phase==='stem'?(x.min?'<p class="small">Din egen film. De andre stemmer om den.</p>':`<fieldset class="points"><legend>Point</legend>${[0,1,2,3,4,5].map(p=>`<label><input type="radio" name="p${+x.id}" id="p${+x.id}-${p}" data-film="${+x.id}" value="${p}" aria-label="${p} point til ${esc(x.titel)}" ${x.mine===p?'checked':''}><span>${p}</span></label>`).join('')}</fieldset><div class="acts"><button id="veto${+x.id}" data-fa="veto" data-film="${x.veto?0:+x.id}" aria-pressed="${x.veto}">${x.veto?'Fortryd veto':veto?'Flyt mit veto hertil':'Nedlæg veto'}</button></div>`):
-  x.min||N.vaert?`<div class="acts"><button data-fa="fjern" data-film="${+x.id}">Fjern</button></div>`:''}</div></article>`).join('');
+  ''}</div>${phase==='forslag'&&(x.min||N.vaert)?`<button class="vaek" data-fa="fjern" data-film="${+x.id}" aria-label="Fjern ${esc(x.titel)}">${I('<path d="M6 6l12 12M18 6L6 18"/>')}</button>`:''}</article>`).join('')||'<p class="dim">Ingen endnu. Den første, du foreslår, kommer til at stå her.</p>';
   const b=(id,t,m)=>`<button id="${id}"${m?' class="main"':''}>${t}</button>`;
   const open=$('fa-ctl').querySelector('details')?.open;
-  const host=N.vaert?phase==='forslag'?b('fa-next','Luk for forslag og start afstemning',done===all):phase==='stem'?`<details class="host"><summary>Værtens valg</summary>${b('fa-next','Afslut uden at vente på resten')}${b('fa-back','Åbn for forslag igen')}</details>`:b('fa-back','Åbn afstemningen igen'):'';
-  $('fa-ctl').innerHTML=(phase==='slut'?'':`<p class="stat">${done} af ${all} er færdige.${miss?`<br><b>Du mangler ${miss} film.</b>`:''}</p>`+b('fa-done',i.faerdig?'Ikke færdig alligevel':phase==='stem'?'Jeg har stemt færdig':'Ikke flere forslag',!i.faerdig&&!miss&&(phase==='stem'||!N.vaert)))+host;
+  const host=N.vaert?phase==='forslag'?(all>1&&f.length>1?b('fa-next','Start afstemning',done===all):''):phase==='stem'?`<details class="host"><summary>Værtens valg</summary>${b('fa-next','Afslut uden at vente på resten')}${b('fa-back','Åbn for forslag igen')}</details>`:b('fa-back','Åbn afstemningen igen'):'';
+  $('fa-ctl').innerHTML=(phase==='slut'||phase==='forslag'&&all===1?'':`<p class="stat">${done} af ${all} er færdige.${miss?`<br><b>Du mangler ${miss} film.</b>`:phase==='forslag'&&N.vaert&&f.length<2?'<br>Der skal være mindst to film.':''}</p>`+b('fa-done',i.faerdig?'Fortryd færdig':phase==='stem'?'Jeg har stemt færdig':'Jeg er færdig',!i.faerdig&&!miss&&(phase==='stem'||!N.vaert&&own>0)))+host;
   if(open&&$('fa-ctl').querySelector('details'))$('fa-ctl').querySelector('details').open=true;
   if(focus&&document.activeElement?.id!==focus)$(focus)?.focus({preventScroll:true});
 }
@@ -587,7 +595,7 @@ let fseq=0,ftimer,found=[];
 $('fa-q').addEventListener('input',()=>{clearTimeout(ftimer);ftimer=setTimeout(async()=>{const q=$('fa-q').value.trim(),n=++fseq;
   if(q.length<2){$('fa-res').innerHTML='';return}
   try{const d=await api('/search/movie',{query:q,region:'DK',include_adult:false});if(n!==fseq)return;const fs=await films(d.results.slice(0,6).map(m=>m.id));if(n!==fseq)return;found=fs;fs.forEach(f=>{info.set(f.id,f);asked.add(f.id)});
-    $('fa-res').innerHTML=found.map((m,i)=>`<article class="film">${m.poster?`<img class="poster" alt="" src="${IMG}w154${esc(m.poster)}">`:'<div class="poster"></div>'}<div><h3>${esc(m.title)}</h3><p class="dim small">${esc(m.year)}</p>${practical(m)}<div class="acts"><button data-pick="${i}">Foreslå</button></div></div></article>`).join('')||'<p class="note">Ingen film med den titel.</p>'}
+    $('fa-res').innerHTML=found.map((m,i)=>`<article class="film">${m.poster?`<img class="poster" alt="" src="${IMG}w154${esc(m.poster)}">`:'<div class="poster"></div>'}<div><h3>${esc(m.title)}</h3><p class="dim">${esc(meta(m))}</p>${chip(m,false)}</div><button class="valg" data-pick="${i}" aria-label="Foreslå ${esc(m.title)}">Foreslå</button></article>`).join('')||'<p class="note">Ingen film med den titel.</p>'}
   catch(x){if(n===fseq)fail(x.message)}},350)});
 $('fa-res').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;const m=found[b.dataset.pick];
   guard(b,async()=>{await act('foreslaa',{film:m.id,titel:m.title,aar:m.year,poster:m.poster||''});$('fa-q').value='';$('fa-res').innerHTML='';$('fa-msg').textContent=m.title+' er foreslået.'})});
