@@ -45,8 +45,8 @@ touch "$tmp/liste"
 tr -d '\r' < "$tmp/liste" | awk 'NF >= 8 { print $NF }' > "$tmp/navne"
 if grep -qx 'index.html' "$tmp/navne"; then
   ftp "ftp://$server/index.html" --output "$tmp/nuvaerende.html" || fejl "Kunne ikke hente den nuværende index.html."
-  grep -q '<title>Film på tværs' "$tmp/nuvaerende.html" ||
-    fejl "index.html i FTP-kontoens mappe er ikke Film på tværs. Intet er ændret. Brug en FTP-konto, der peger på mappen for filmpaatvaers.grasberger.dk."
+  grep -qE '<title>(Hvilken film[?]|Film på tværs)' "$tmp/nuvaerende.html" ||
+    fejl "index.html i FTP-kontoens mappe er ikke Hvilken film?. Intet er ændret. Brug en FTP-konto, der peger på mappen for filmpaatvaers.grasberger.dk."
 elif andet=$(grep -vxE '\.|\.\.|\.well-known|cgi-bin|\.htaccess|\.user\.ini|php\.ini|[0-9]{3}\.shtml|\.ftpquota|error_log|index\.html\.ny|(tmdb|tmdb-noegle|filmaften)\.php(\.ny)?|filmaften-data|Filmpaatvaers' "$tmp/navne"); then
   # Vis kun navne, som er ens på alle webhoteller. Resten tælles bare.
   kendte=$(grep -xE 'public_html|www|mail|etc|logs|tmp|ssl|filmpaatvaers\.grasberger\.dk|index\.php|default\.(html|php)|favicon\.ico|robots\.txt' <<<"$andet" | paste -sd, || true)
